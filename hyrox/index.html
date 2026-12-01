@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>乡村 Hyrox</title>
+  <meta name="description" content="乡村 Hyrox：跑一公里 × 农家力量训练。四段乡路，四项农活，计总时间。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="乡村 Hyrox">
+  <meta property="og:description" content="跑一公里 × 农家力量训练。四段乡路，四项农活，计总时间。">
+  <meta property="og:image" content="https://zjfans.github.io/hyrox/og.png">
+  <meta property="og:url" content="https://zjfans.github.io/hyrox/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23ffce3a' width='64' height='64' rx='12'/%3E%3Cpath d='M10 40h44M18 40c2-12 8-20 14-22 6 2 12 10 14 22' fill='none' stroke='%231c140f' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='22' r='5' fill='%231c140f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <div id="wrap">
+    <div id="stage">
+      <canvas id="view" width="960" height="540" aria-label="乡村 Hyrox 游戏画面"></canvas>
+
+      <header id="hud" hidden>
+        <div class="hud-row">
+          <p id="hud-kicker">乡路</p>
+          <h2 id="hud-name">第一公里</h2>
+          <p id="hud-detail">0 / 1000 米</p>
+          <p id="hud-time">0:00.0</p>
+          <div class="hud-btns">
+            <button type="button" id="btn-sound" aria-pressed="true">声音开</button>
+            <button type="button" id="btn-pause">暂停</button>
+          </div>
+        </div>
+        <div class="bar" aria-hidden="true"><div id="hud-fill"></div></div>
+        <ol id="pips"></ol>
+      </header>
+
+      <section id="screen-title" class="screen" data-screen="title">
+        <div class="hero">
+          <p class="eyebrow">幸福村田埂 · 今日营业</p>
+          <h1>乡村 Hyrox</h1>
+          <p class="tag">跑一公里 × 农家力量训练</p>
+          <p class="best" id="best-time">村口还没有纪录</p>
+          <div class="row">
+            <button type="button" id="btn-start" class="primary">开始挑战</button>
+            <button type="button" id="btn-help" class="ghost">怎么玩</button>
+            <button type="button" id="btn-sound-title" class="ghost">声音开</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-help" class="screen" hidden>
+        <div class="card">
+          <div class="card-scroll">
+          <p class="kicker">赛前说明</p>
+          <h2>四公里，四项农活</h2>
+          <p>帖子里每项农活写着 30 分钟。这里把整场压进大约三分钟：路还是一公里一公里地算，农活变成短局。撞上东西只会变慢，不会出局。</p>
+          <ol class="course" id="help-course"></ol>
+          <h3>操作</h3>
+          <ul class="keys">
+            <li><b>跑步</b> 空格、W 或 ↑ 跳；S 或 ↓ 蹲。点画面上半部分也能跳，下半部分蹲。</li>
+            <li><b>抡镐把</b> 锄头落进地上的金圈时按下「挥锄」。</li>
+            <li><b>挑大粪</b> 扁担往哪边沉，就往另一边压。尽量让水平泡停在中间。</li>
+            <li><b>推碾子</b> 珠子滑进金圈时，按亮着的那一侧把石磙推进去。</li>
+            <li><b>耕地</b> 左右挪犁，让犁尖贴住浅色垄沟。</li>
+            <li><b>其他</b> Enter 出发，P 或 Esc 暂停。成绩记在这台设备上。</li>
+          </ul>
+          <p class="note">农活是老把式的手艺。你穿跑鞋来试试，田叔在旁边看。</p>
+          </div>
+          <button type="button" id="btn-help-back" class="primary">知道了</button>
+        </div>
+      </section>
+
+      <section id="screen-ready" class="screen" hidden>
+        <div class="card ready-card">
+          <p class="kicker" id="ready-kicker">乡路</p>
+          <p class="step" id="ready-step">1 / 8</p>
+          <h2 id="ready-name">第一公里</h2>
+          <p id="ready-blurb"></p>
+          <p class="tip" id="ready-tip"></p>
+          <button type="button" id="btn-go" class="primary">出发</button>
+        </div>
+      </section>
+
+      <section id="screen-pause" class="screen" hidden>
+        <div class="card">
+          <p class="kicker">暂停</p>
+          <h2 id="pause-name">歇口气</h2>
+          <p id="pause-tip"></p>
+          <p class="tip">准备页不计时。暂停的时候表也停着。</p>
+          <div class="row">
+            <button type="button" id="btn-resume" class="primary">继续</button>
+            <button type="button" id="btn-quit" class="ghost">回到标题</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-finish" class="screen" hidden>
+        <div class="card">
+          <div class="card-scroll">
+          <p class="kicker">晒谷场</p>
+          <p class="stamp" id="finish-rank">完赛</p>
+          <p class="big-time" id="finish-time">0:00.0</p>
+          <p id="finish-line"></p>
+          <p id="finish-record" class="record" hidden>新纪录</p>
+          <ol id="finish-splits" class="splits"></ol>
+          <p id="finish-best" class="note"></p>
+          </div>
+          <div class="row">
+            <button type="button" id="btn-retry" class="primary">再战一次</button>
+            <button type="button" id="btn-finish-title" class="ghost">回到标题</button>
+          </div>
+        </div>
+      </section>
+
+      <p id="boot-error" class="boot-error" hidden></p>
+      <div id="live" class="sr" aria-live="polite"></div>
+    </div>
+
+    <div id="touchbar" data-layout="run" hidden>
+      <button type="button" id="t-left" data-act="left">向左</button>
+      <button type="button" id="t-down" data-act="down">蹲下</button>
+      <button type="button" id="t-action" data-act="action">跳</button>
+      <button type="button" id="t-right" data-act="right">向右</button>
+    </div>
+    <p class="credit">受乡村 Hyrox 漫画启发的趣味训练。农活是手艺，跑完记得说声谢谢。</p>
+  </div>
+  <noscript><p class="credit">需要开启 JavaScript 才能玩。</p></noscript>
+  <script src="js/game.js"></script>
+</body>
+</html>
