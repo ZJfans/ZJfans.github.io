@@ -1,0 +1,26 @@
+:root {
+  --color-paper: #131a22;
+  --color-ink: #f5f6f4;
+  --color-muted: #abb6c2;
+  --color-accent: #d7fa70;
+  --color-focus: #64960a;
+  --color-accent-ink: var(--ink);
+  --sheet: #f4f5f1;
+  --ink: #17212a;
+  --sub: #51606c;
+  --rule: #cdd2ce;
+  --wire: #394651;
+  --edge: #8b9ba7;
+  --metal: #485765;
+  --metalTop: #748491;
+  --metalLeft: #303c47;
+  --metalRight: #232e38;
+  --font-display: "Bahnschrift", "Microsoft YaHei", sans-serif;
+  --font-body: Arial, "Microsoft YaHei", sans-serif;
+  --mono: "Consolas", monospace;
+  --container: 1600px;
+  --gutter: clamp(20px, 5vw, 84px);
+  --text-md: 16px;
+  --space-3xl: 24px;
+  --blank: transparent;
+}

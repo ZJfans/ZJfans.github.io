@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="张三疯的网关与网络基础设施交互作品集"><title>Gateway Playground | 张三疯</title><link rel="stylesheet" href="exhibit/site.css"></head><body data-hosting="github-pages"><header><div class="wrap mast"><a class="brand" href="index.html"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 17 7-7h6l7-7M2 22l7-7h6l7-7M2 12l7-7h6" fill="none" stroke="currentColor" stroke-width="2.3"/></svg>Gateway Atlas</a><nav aria-label="主导航"><a href="index.html#atlas">展区索引</a><a href="playground.html">请求实验场</a></nav><span class="author"><b class="avatar">Z</b> 张三疯</span></div></header><main class="lab wrap" data-zone="playground">
+    <div class="lab-title">
+      <a href="index.html#atlas">全部展区 / 03</a>
+      <h1>Gateway Playground</h1><p>改变请求条件，检查路由决策、鉴权结果与上游响应。</p>
+    </div>
+    <div class="bench">
+      <aside><h2>请求实验场</h2><div id="topics"></div></aside>
+      <section class="instrument">
+        <div class="dark">
+          <div class="reading"><h2 id="subject">请求实验场</h2><span id="position">Ready</span></div>
+          <svg id="diagram" role="img"></svg>
+          <div class="state" aria-live="polite"><strong id="phase">等待执行</strong><span id="detail"></span></div>
+        </div>
+        <div class="controls">
+          <label><span id="paramLabel">参数</span><select id="parameter"></select></label>
+          <button id="run" class="cta">运行</button><button id="step">单步</button><button id="reset">复位</button>
+        </div>
+        <details><summary>执行记录</summary><ol id="history"></ol></details>
+        <p id="mode"></p>
+      </section>
+    </div>
+    <noscript>此展区的状态模拟需要 JavaScript。</noscript>
+    <a class="next" href="distributed.html">下一展区　Distributed Infrastructure</a>
+  </main><footer class="wrap foot"><span>Gateway Atlas / 张三疯</span><a href="/">返回博客</a></footer><script src="exhibit/draw.js"></script><script src="exhibit/sequence.js"></script><script src="exhibit/playground.js"></script><script src="exhibit/lab.js"></script></body></html>
