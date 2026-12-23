@@ -1,327 +1,59 @@
-
-
-<!DOCTYPE html>
-<html lang="zh-CN" data-default-color-scheme=auto>
-
-
-
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
-  <link rel="icon" href="/img/fluid.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  
-  <meta name="theme-color" content="#2f4154">
-  <meta name="author" content="张三疯">
-  <meta name="keywords" content="nginx,openresty,网关,HTTP/HTTPS,Websocket">
-  
-    <meta name="description" content="Multiple Definition 错误最近在龙蜥操作系统上编译时，出现了 multiple definition 错误（重复定义错误）。查看代码后，发现有几个变量确实是重复定义了。 问题原因：在一个 .h 文件中定义了一个变量，多个 .c 文件又包含了这个 .h 文件，导致该变量在多个 .c 文件中重复定义，链接时报错。 修复方法：在 .h 文件中的变量统一加上 extern 声明，然后只有">
-<meta property="og:type" content="article">
-<meta property="og:title" content="gcc编译选项--fcommon">
-<meta property="og:url" content="https://zjfans.github.io/2024/08/17/gcc%E7%BC%96%E8%AF%91%E9%80%89%E9%A1%B9--fcommon/index.html">
-<meta property="og:site_name" content="ZJfans Blog">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gcc编译选项--fcommon | 张三疯</title>
+<meta name="description" content="Multiple Definition 错误最近在龙蜥操作系统上编译时，出现了 multiple definition 错误（重复定义错误）。查看代码后，发现有几个变量确实是重复定义了。 问题原因：在一个 .h 文件中定义了一个变量，多个 .c 文件又包含了这个 .h 文件，导致该变量在多个 .c 文件中重复定义，链接时报错。 修复方法：在 .h 文件中的变量统一加上 extern 声明，然后只有">
+<meta name="author" content="张三疯">
+<link rel="canonical" href="https://zjfans.github.io/2024/08/17/gcc%E7%BC%96%E8%AF%91%E9%80%89%E9%A1%B9--fcommon/">
+<meta property="og:title" content="gcc编译选项--fcommon | 张三疯">
 <meta property="og:description" content="Multiple Definition 错误最近在龙蜥操作系统上编译时，出现了 multiple definition 错误（重复定义错误）。查看代码后，发现有几个变量确实是重复定义了。 问题原因：在一个 .h 文件中定义了一个变量，多个 .c 文件又包含了这个 .h 文件，导致该变量在多个 .c 文件中重复定义，链接时报错。 修复方法：在 .h 文件中的变量统一加上 extern 声明，然后只有">
-<meta property="og:locale" content="zh_CN">
-<meta property="article:published_time" content="2024-08-17T08:04:42.943Z">
-<meta property="article:modified_time" content="2026-01-07T07:57:28.104Z">
-<meta property="article:author" content="张三疯">
-<meta property="article:tag" content="gcc">
-<meta property="article:tag" content="fcommon">
-<meta property="article:tag" content="fno-common">
-<meta name="twitter:card" content="summary_large_image">
-  
-  
-    <meta name="referrer" content="no-referrer-when-downgrade">
-  
-  
-  <title>gcc编译选项--fcommon - ZJfans Blog</title>
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
-
-
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
-
-
-
-<!-- 主题依赖的图标库，不要自行修改 -->
-<!-- Do not modify the link that theme dependent icons -->
-
-<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
-
-
-
-<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
-
-
-<link  rel="stylesheet" href="/css/main.css" />
-
-
-  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
-  
-    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
-  
-
-
-
-
-  <script id="fluid-configs">
-    var Fluid = window.Fluid || {};
-    Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"zjfans.github.io","root":"/","version":"1.9.7","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
-
-    if (CONFIG.web_analytics.follow_dnt) {
-      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
-      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
-    }
-  </script>
-  <script  src="/js/utils.js" ></script>
-  <script  src="/js/color-schema.js" ></script>
-  
-
-  
-
-  
-    <!-- Google tag (gtag.js) -->
-    <script async>
-      if (!Fluid.ctx.dnt) {
-        Fluid.utils.createScript("https://www.googletagmanager.com/gtag/js?id=", function() {
-          window.dataLayer = window.dataLayer || [];
-          function gtag() {
-            dataLayer.push(arguments);
-          }
-          gtag('js', new Date());
-          gtag('config', '');
-        });
-      }
-    </script>
-  
-
-  
-
-  
-
-  
-
-  
-
-
-
-  
-<meta name="generator" content="Hexo 6.3.0"></head>
-
-
-<body>
-  
-
-  <header>
-    
-
-<div class="header-inner" style="height: 70vh;">
-  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
-  <div class="container">
-    <a class="navbar-brand" href="/">
-      <strong>ZJfans Blog</strong>
-    </a>
-
-    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
-            data-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <div class="animated-icon"><span></span><span></span><span></span></div>
-    </button>
-
-    <!-- Collapsible content -->
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav ml-auto text-center">
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/" target="_self">
-                <i class="iconfont icon-home-fill"></i>
-                <span>首页</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/archives/" target="_self">
-                <i class="iconfont icon-archive-fill"></i>
-                <span>归档</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/categories/" target="_self">
-                <i class="iconfont icon-category-fill"></i>
-                <span>分类</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/tags/" target="_self">
-                <i class="iconfont icon-tags-fill"></i>
-                <span>标签</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/about/" target="_self">
-                <i class="iconfont icon-user-fill"></i>
-                <span>关于</span>
-              </a>
-            </li>
-          
-        
-        
-          <li class="nav-item" id="search-btn">
-            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
-              <i class="iconfont icon-search"></i>
-            </a>
-          </li>
-          
-        
-        
-          <li class="nav-item" id="color-toggle-btn">
-            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
-              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
-            </a>
-          </li>
-        
-      </ul>
-    </div>
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zjfans.github.io/2024/08/17/gcc%E7%BC%96%E8%AF%91%E9%80%89%E9%A1%B9--fcommon/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
+<link rel="icon" href="/assets/ink/mark.svg">
+<link rel="stylesheet" href="/css/highlight.css" id="syntax">
+<script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
+<link rel="stylesheet" href="/assets/ink/site.css">
+<script defer src="/assets/ink/site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-head">
+ <div class="wrap bar">
+  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <div class="tools">
+   <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
   </div>
-</nav>
-
-  
-
-<div id="banner" class="banner" parallax=true
-     style="background: url('/img/theodor-lundqvist-WHhbYArwFt8-unsplash.jpg') no-repeat center center; background-size: cover;">
-  <div class="full-bg-img">
-    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
-      <div class="banner-text text-center fade-in-up">
-        <div class="h2">
-          
-            <span id="subtitle" data-typed-text="gcc编译选项--fcommon"></span>
-          
-        </div>
-
-        
-          
-  <div class="mt-3">
-    
-    
-      <span class="post-meta">
-        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
-        <time datetime="2024-08-17 16:04" pubdate>
-          2024年8月17日 下午
-        </time>
-      </span>
-    
-  </div>
-
-  <div class="mt-1">
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-chart"></i>
-        
-          1.8k 字
-        
-      </span>
-    
-
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-clock-fill"></i>
-        
-        
-        
-          16 分钟
-        
-      </span>
-    
-
-    
-    
-  </div>
-
-
-        
-      </div>
-
-      
-    </div>
-  </div>
-</div>
-
-</div>
-
-  </header>
-
-  <main>
-    
-      
-
-<div class="container-fluid nopadding-x">
-  <div class="row nomargin-x">
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-
-    </div>
-
-    <div class="col-lg-8 nopadding-x-md">
-      <div class="container nopadding-x-md" id="board-ctn">
-        <div id="board">
-          <article class="post-content mx-auto">
-            <h1 id="seo-header">gcc编译选项--fcommon</h1>
-            
-            
-              <div class="markdown-body">
-                
-                <h2 id="Multiple-Definition-错误"><a href="#Multiple-Definition-错误" class="headerlink" title="Multiple Definition 错误"></a>Multiple Definition 错误</h2><p>最近在龙蜥操作系统上编译时，出现了 <code>multiple definition</code> 错误（重复定义错误）。查看代码后，发现有几个变量确实是重复定义了。</p>
+ </div>
+</header>
+<main id="main">
+<div class="wrap reading">
+ <article>
+  <a class="back" href="/archives/">全部文章</a>
+  <h1 id="seo-header">gcc编译选项--fcommon</h1>
+  <div class="post-metas"><time datetime="2024-08-17 16:04">2024-08-17</time><a href="/tags/gcc/">#gcc</a><a href="/tags/fcommon/">#fcommon</a><a href="/tags/fno-common/">#fno-common</a></div>
+  <div class="markdown-body">
+<h2 id="Multiple-Definition-错误"><a class="headerlink" href="#Multiple-Definition-错误" title="Multiple Definition 错误"></a>Multiple Definition 错误</h2><p>最近在龙蜥操作系统上编译时，出现了 <code>multiple definition</code> 错误（重复定义错误）。查看代码后，发现有几个变量确实是重复定义了。</p>
 <p><strong>问题原因</strong>：在一个 <code>.h</code> 文件中定义了一个变量，多个 <code>.c</code> 文件又包含了这个 <code>.h</code> 文件，导致该变量在多个 <code>.c</code> 文件中重复定义，链接时报错。</p>
 <p><strong>修复方法</strong>：在 <code>.h</code> 文件中的变量统一加上 <code>extern</code> 声明，然后只有一个 <code>.c</code> 文件负责定义和初始化该变量。这样可以避免重复定义，编译也能顺利通过。</p>
-<h2 id="GCC-版本差异"><a href="#GCC-版本差异" class="headerlink" title="GCC 版本差异"></a>GCC 版本差异</h2><p>代码确实存在问题，但在其他操作系统上并不会报错，只是出现警告，因此很好奇这是为什么。网上搜索后，发现了一篇很好的文章：<a target="_blank" rel="noopener" href="https://club.rt-thread.org/ask/article/5fb1ecf297a83492.html">https://club.rt-thread.org/ask/article/5fb1ecf297a83492.html</a></p>
+<h2 id="GCC-版本差异"><a class="headerlink" href="#GCC-版本差异" title="GCC 版本差异"></a>GCC 版本差异</h2><p>代码确实存在问题，但在其他操作系统上并不会报错，只是出现警告，因此很好奇这是为什么。网上搜索后，发现了一篇很好的文章：<a href="https://club.rt-thread.org/ask/article/5fb1ecf297a83492.html" rel="noopener" target="_blank">https://club.rt-thread.org/ask/article/5fb1ecf297a83492.html</a></p>
 <p><strong>关键发现</strong>：GCC 版本在 10 版本后，默认关闭了 <code>-fcommon</code> 选项，改为使用 <code>-fno-common</code>。让我们来看看这个选项的描述：</p>
-<figure class="highlight livecodeserver"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs livecodeserver">-fcommon<br>In C code, this option controls <span class="hljs-keyword">the</span> placement <span class="hljs-keyword">of</span> <span class="hljs-built_in">global</span> variables defined <span class="hljs-keyword">without</span> <span class="hljs-keyword">an</span> initializer, known <span class="hljs-keyword">as</span> tentative definitions <span class="hljs-keyword">in</span> <span class="hljs-keyword">the</span> C standard. Tentative definitions are distinct <span class="hljs-built_in">from</span> declarations <span class="hljs-keyword">of</span> <span class="hljs-keyword">a</span> <span class="hljs-built_in">variable</span> <span class="hljs-keyword">with</span> <span class="hljs-keyword">the</span> extern keyword, which <span class="hljs-built_in">do</span> <span class="hljs-keyword">not</span> allocate storage.<br><br>The default is -fno-common, which specifies that <span class="hljs-keyword">the</span> compiler places uninitialized <span class="hljs-built_in">global</span> variables <span class="hljs-keyword">in</span> <span class="hljs-keyword">the</span> BSS section <span class="hljs-keyword">of</span> <span class="hljs-keyword">the</span> object <span class="hljs-built_in">file</span>. This inhibits <span class="hljs-keyword">the</span> merging <span class="hljs-keyword">of</span> tentative definitions <span class="hljs-keyword">by</span> <span class="hljs-keyword">the</span> linker so you <span class="hljs-built_in">get</span> <span class="hljs-keyword">a</span> multiple-definition error <span class="hljs-keyword">if</span> <span class="hljs-keyword">the</span> same <span class="hljs-built_in">variable</span> is accidentally defined <span class="hljs-keyword">in</span> more than <span class="hljs-literal">one</span> compilation unit.<br><br>The -fcommon places uninitialized <span class="hljs-built_in">global</span> variables <span class="hljs-keyword">in</span> <span class="hljs-keyword">a</span> common block. This allows <span class="hljs-keyword">the</span> linker <span class="hljs-built_in">to</span> <span class="hljs-built_in">resolve</span> all tentative definitions <span class="hljs-keyword">of</span> <span class="hljs-keyword">the</span> same <span class="hljs-built_in">variable</span> <span class="hljs-keyword">in</span> different compilation units <span class="hljs-built_in">to</span> <span class="hljs-keyword">the</span> same object, <span class="hljs-keyword">or</span> <span class="hljs-built_in">to</span> <span class="hljs-keyword">a</span> non-tentative definition. This behavior is inconsistent <span class="hljs-keyword">with</span> C++, <span class="hljs-keyword">and</span> <span class="hljs-keyword">on</span> <span class="hljs-title">many</span> <span class="hljs-title">targets</span> <span class="hljs-title">implies</span> <span class="hljs-title">a</span> <span class="hljs-title">speed</span> <span class="hljs-title">and</span> <span class="hljs-title">code</span> <span class="hljs-title">size</span> <span class="hljs-title">penalty</span> <span class="hljs-title">on</span> <span class="hljs-title">global</span> <span class="hljs-title">variable</span> <span class="hljs-title">references</span>. <span class="hljs-title">It</span> <span class="hljs-title">is</span> <span class="hljs-title">mainly</span> <span class="hljs-title">useful</span> <span class="hljs-title">to</span> <span class="hljs-title">enable</span> <span class="hljs-title">legacy</span> <span class="hljs-title">code</span> <span class="hljs-title">to</span> <span class="hljs-title">link</span> <span class="hljs-title">without</span> <span class="hljs-title">errors</span>.<br></code></pre></td></tr></table></figure>
-
+<figure class="highlight livecodeserver"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/></pre></td><td class="code"><pre><code class="hljs livecodeserver">-fcommon<br/>In C code, this option controls <span class="hljs-keyword">the</span> placement <span class="hljs-keyword">of</span> <span class="hljs-built_in">global</span> variables defined <span class="hljs-keyword">without</span> <span class="hljs-keyword">an</span> initializer, known <span class="hljs-keyword">as</span> tentative definitions <span class="hljs-keyword">in</span> <span class="hljs-keyword">the</span> C standard. Tentative definitions are distinct <span class="hljs-built_in">from</span> declarations <span class="hljs-keyword">of</span> <span class="hljs-keyword">a</span> <span class="hljs-built_in">variable</span> <span class="hljs-keyword">with</span> <span class="hljs-keyword">the</span> extern keyword, which <span class="hljs-built_in">do</span> <span class="hljs-keyword">not</span> allocate storage.<br/><br/>The default is -fno-common, which specifies that <span class="hljs-keyword">the</span> compiler places uninitialized <span class="hljs-built_in">global</span> variables <span class="hljs-keyword">in</span> <span class="hljs-keyword">the</span> BSS section <span class="hljs-keyword">of</span> <span class="hljs-keyword">the</span> object <span class="hljs-built_in">file</span>. This inhibits <span class="hljs-keyword">the</span> merging <span class="hljs-keyword">of</span> tentative definitions <span class="hljs-keyword">by</span> <span class="hljs-keyword">the</span> linker so you <span class="hljs-built_in">get</span> <span class="hljs-keyword">a</span> multiple-definition error <span class="hljs-keyword">if</span> <span class="hljs-keyword">the</span> same <span class="hljs-built_in">variable</span> is accidentally defined <span class="hljs-keyword">in</span> more than <span class="hljs-literal">one</span> compilation unit.<br/><br/>The -fcommon places uninitialized <span class="hljs-built_in">global</span> variables <span class="hljs-keyword">in</span> <span class="hljs-keyword">a</span> common block. This allows <span class="hljs-keyword">the</span> linker <span class="hljs-built_in">to</span> <span class="hljs-built_in">resolve</span> all tentative definitions <span class="hljs-keyword">of</span> <span class="hljs-keyword">the</span> same <span class="hljs-built_in">variable</span> <span class="hljs-keyword">in</span> different compilation units <span class="hljs-built_in">to</span> <span class="hljs-keyword">the</span> same object, <span class="hljs-keyword">or</span> <span class="hljs-built_in">to</span> <span class="hljs-keyword">a</span> non-tentative definition. This behavior is inconsistent <span class="hljs-keyword">with</span> C++, <span class="hljs-keyword">and</span> <span class="hljs-keyword">on</span> <span class="hljs-title">many</span> <span class="hljs-title">targets</span> <span class="hljs-title">implies</span> <span class="hljs-title">a</span> <span class="hljs-title">speed</span> <span class="hljs-title">and</span> <span class="hljs-title">code</span> <span class="hljs-title">size</span> <span class="hljs-title">penalty</span> <span class="hljs-title">on</span> <span class="hljs-title">global</span> <span class="hljs-title">variable</span> <span class="hljs-title">references</span>. <span class="hljs-title">It</span> <span class="hljs-title">is</span> <span class="hljs-title">mainly</span> <span class="hljs-title">useful</span> <span class="hljs-title">to</span> <span class="hljs-title">enable</span> <span class="hljs-title">legacy</span> <span class="hljs-title">code</span> <span class="hljs-title">to</span> <span class="hljs-title">link</span> <span class="hljs-title">without</span> <span class="hljs-title">errors</span>.<br/></code></pre></td></tr></table></figure>
 <p>文章已经讲解得很清楚，这里总结一下我的理解：</p>
-<h3 id="fno-common（GCC-10-默认）"><a href="#fno-common（GCC-10-默认）" class="headerlink" title="-fno-common（GCC 10+ 默认）"></a><code>-fno-common</code>（GCC 10+ 默认）</h3><ul>
+<h3 id="fno-common（GCC-10-默认）"><a class="headerlink" href="#fno-common（GCC-10-默认）" title="-fno-common（GCC 10+ 默认）"></a><code>-fno-common</code>（GCC 10+ 默认）</h3><ul>
 <li><strong>作用</strong>：当使用 <code>-fno-common</code> 选项时，编译器将未初始化的全局变量放置在 BSS 段中</li>
 <li><strong>链接器行为</strong>：未初始化的全局变量会被视为<strong>强符号</strong>。在链接阶段，如果相同的未初始化全局变量在多个编译单元中被定义，链接器会将其视为重复定义，并报告错误。也就是说，链接器不会合并这些变量的定义，任何多个定义的冲突都会导致链接错误</li>
 </ul>
-<h3 id="fcommon（GCC-9-及以下默认）"><a href="#fcommon（GCC-9-及以下默认）" class="headerlink" title="-fcommon（GCC 9 及以下默认）"></a><code>-fcommon</code>（GCC 9 及以下默认）</h3><ul>
+<h3 id="fcommon（GCC-9-及以下默认）"><a class="headerlink" href="#fcommon（GCC-9-及以下默认）" title="-fcommon（GCC 9 及以下默认）"></a><code>-fcommon</code>（GCC 9 及以下默认）</h3><ul>
 <li><strong>作用</strong>：当使用 <code>-fcommon</code> 选项时，编译器会将未初始化的全局变量放入一个 <code>COMMON</code> 块中</li>
 <li><strong>链接器行为</strong>：<code>COMMON</code> 块是一种特殊的内存区域，允许链接器在链接阶段合并同名的未初始化全局变量的定义。即使这些变量在多个编译单元中被定义，链接器会将它们合并为一个单一的变量对象</li>
 </ul>
 <p><strong>总结</strong>：使用 <code>-fcommon</code> 时，未初始化的全局变量放在 <code>COMMON</code> 块，允许重复定义，链接期会合并为 1 个。</p>
-<h3 id="潜在问题"><a href="#潜在问题" class="headerlink" title="潜在问题"></a>潜在问题</h3><p>GCC 默认的链接器行为是，如果在链接过程中发现重复的符号，它会选择第一个找到的符号，并忽略后续的符号。这意味着，链接器会使用第一个定义的符号（包括它的数据类型），而忽略后续定义的符号。</p>
+<h3 id="潜在问题"><a class="headerlink" href="#潜在问题" title="潜在问题"></a>潜在问题</h3><p>GCC 默认的链接器行为是，如果在链接过程中发现重复的符号，它会选择第一个找到的符号，并忽略后续的符号。这意味着，链接器会使用第一个定义的符号（包括它的数据类型），而忽略后续定义的符号。</p>
 <p><strong>但是</strong>，两个变量使用的内存初始地址是一样的。例如，一个 <code>int a</code> 和 <code>double a</code> 其实共用一块内存：</p>
 <ul>
 <li><code>int</code> 占 4 个字节</li>
@@ -329,7 +61,7 @@
 </ul>
 <p>这样可能导致严重问题。假设 <code>int a</code> 后面还有一个 <code>int b</code>，<code>b</code> 占用了 <code>a</code> 后面的 4 个字节。如果同时存在 <code>double a</code>，那么 <code>b</code> 和 <code>double a</code> 会共用一块内存，肯定会有问题。</p>
 <p><strong>使用 <code>-fno-common</code> 后</strong>：未初始化的全局变量现在会放到 BSS 段，属于强符号，不允许重复定义，从而避免了上述问题。</p>
-<h2 id="内存模型"><a href="#内存模型" class="headerlink" title="内存模型"></a>内存模型</h2><p>C语言程序的内存通常被分为几个主要区域：</p>
+<h2 id="内存模型"><a class="headerlink" href="#内存模型" title="内存模型"></a>内存模型</h2><p>C语言程序的内存通常被分为几个主要区域：</p>
 <ul>
 <li><strong>Text段</strong>（代码段）：<ul>
 <li><strong>作用</strong>：存放程序的可执行代码，包括所有函数和指令。</li>
@@ -360,14 +92,14 @@
 </ul>
 </li>
 </ul>
-<h2 id="强符号-弱符号"><a href="#强符号-弱符号" class="headerlink" title="强符号&#x2F;弱符号"></a>强符号&#x2F;弱符号</h2><p>对于全局变量来说，如果初始化了不为0的值，那么该全局变量则被保存在data段，如果初始化的值为0，那么将其保存在bss段，如果没有初始化，则将其保存在common段，等到链接时再将其放入到bss段。关于第三点不同编译器行为会不同，有的编译器会把没有初始化的全局变量直接放到bss段，也就是gcc的-fcommon与-fno-common属性的差异。</p>
+<h2 id="强符号-弱符号"><a class="headerlink" href="#强符号-弱符号" title="强符号/弱符号"></a>强符号/弱符号</h2><p>对于全局变量来说，如果初始化了不为0的值，那么该全局变量则被保存在data段，如果初始化的值为0，那么将其保存在bss段，如果没有初始化，则将其保存在common段，等到链接时再将其放入到bss段。关于第三点不同编译器行为会不同，有的编译器会把没有初始化的全局变量直接放到bss段，也就是gcc的-fcommon与-fno-common属性的差异。</p>
 <p>绝大多数情况下，函数和已初始化的变量是强符号，而未初始化的变量是弱符号。对于它们，下列三条规则适用：</p>
 <ol>
 <li>同名的强符号只能存在一个。</li>
 <li>一个强符号可以和多个同名的弱符号共存，但调用时会选择强符号的值。</li>
 <li>有多个弱符号时，链接器可以选择其中任意一个。</li>
 </ol>
-<h2 id="librdkafka-的编译问题"><a href="#librdkafka-的编译问题" class="headerlink" title="librdkafka 的编译问题"></a>librdkafka 的编译问题</h2><p>目前 librdkafka 的最新版本是 2.5，最近需要升级这个库，于是在十几个操作系统上编译测试。发现有 3 个编译报错：</p>
+<h2 id="librdkafka-的编译问题"><a class="headerlink" href="#librdkafka-的编译问题" title="librdkafka 的编译问题"></a>librdkafka 的编译问题</h2><p>目前 librdkafka 的最新版本是 2.5，最近需要升级这个库，于是在十几个操作系统上编译测试。发现有 3 个编译报错：</p>
 <ol>
 <li><p><strong>SSL 依赖问题</strong>：其中一个是因为依赖的 <code>libssl</code> 没找到，在 <code>lib64</code> 指定了 <code>libssl.so</code> 后编译通过。官方最近刚修复了这个问题，即使没找到 SSL 依赖也能编译成功，有点巧合。</p>
 </li>
@@ -380,16 +112,13 @@
 </ol>
 <p>在 GitHub 上搜索后，发现这是老问题，这个项目以前经常会遇到这个错误，看起来已经修复过了，但现在还会有错误？</p>
 <p><strong>关键发现</strong>：这 2 个操作系统的 GCC 都是 4.4，版本比较低。而其他编译成功的操作系统，GCC 版本有 4.8、7.3、8.3、10.3、12.3。也就是说，<strong>旧版本的 GCC 反而会报错</strong>。</p>
-<h3 id="代码分析"><a href="#代码分析" class="headerlink" title="代码分析"></a>代码分析</h3><p>找了一个变量查看代码：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">rd_kafka_toppar_s</span> <span class="hljs-title">rd_kafka_toppar_t</span>;</span><br></code></pre></td></tr></table></figure>
-
+<h3 id="代码分析"><a class="headerlink" href="#代码分析" title="代码分析"></a>代码分析</h3><p>找了一个变量查看代码：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">rd_kafka_toppar_s</span> <span class="hljs-title">rd_kafka_toppar_t</span>;</span><br/></code></pre></td></tr></table></figure>
 <p>在 <code>rdkafka_int.h</code> 和 <code>rdkafka_op.h</code> 都定义了这个类型，然后 <code>rdkafka_op.c</code> 都包含了这两个头文件，很明显是重复定义了。</p>
-<h3 id="C-语言标准差异"><a href="#C-语言标准差异" class="headerlink" title="C 语言标准差异"></a>C 语言标准差异</h3><p><strong>ISO&#x2F;IEC 9899:1999（C99 之前）</strong> 6.7.3 中描述：</p>
-<figure class="highlight scala"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs scala"><span class="hljs-type">If</span> an identifier has no linkage, there shall be no more than one declaration of the identifier<br>(in a declarator or <span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">specifier</span>) <span class="hljs-keyword">with</span> <span class="hljs-title">the</span> <span class="hljs-title">same</span> <span class="hljs-title">scope</span> <span class="hljs-title">and</span> <span class="hljs-title">in</span> <span class="hljs-title">the</span> <span class="hljs-title">same</span> <span class="hljs-title">name</span> <span class="hljs-title">space</span>, <span class="hljs-title">except</span></span><br><span class="hljs-keyword">for</span> tags as specified in <span class="hljs-number">6.7</span><span class="hljs-number">.2</span><span class="hljs-number">.3</span>.<br></code></pre></td></tr></table></figure>
-
+<h3 id="C-语言标准差异"><a class="headerlink" href="#C-语言标准差异" title="C 语言标准差异"></a>C 语言标准差异</h3><p><strong>ISO/IEC 9899:1999（C99 之前）</strong> 6.7.3 中描述：</p>
+<figure class="highlight scala"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/></pre></td><td class="code"><pre><code class="hljs scala"><span class="hljs-type">If</span> an identifier has no linkage, there shall be no more than one declaration of the identifier<br/>(in a declarator or <span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">specifier</span>) <span class="hljs-keyword">with</span> <span class="hljs-title">the</span> <span class="hljs-title">same</span> <span class="hljs-title">scope</span> <span class="hljs-title">and</span> <span class="hljs-title">in</span> <span class="hljs-title">the</span> <span class="hljs-title">same</span> <span class="hljs-title">name</span> <span class="hljs-title">space</span>, <span class="hljs-title">except</span></span><br/><span class="hljs-keyword">for</span> tags as specified in <span class="hljs-number">6.7</span><span class="hljs-number">.2</span><span class="hljs-number">.3</span>.<br/></code></pre></td></tr></table></figure>
 <p><strong>C99 标准</strong> 中：</p>
-<figure class="highlight livecodeserver"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs livecodeserver">If <span class="hljs-keyword">the</span> same qualifier appears more than once <span class="hljs-keyword">in</span> <span class="hljs-keyword">the</span> same specifier-qualifier-list, either<br>directly <span class="hljs-keyword">or</span> via <span class="hljs-literal">one</span> <span class="hljs-keyword">or</span> more typedefs, <span class="hljs-keyword">the</span> behavior is <span class="hljs-keyword">the</span> same <span class="hljs-keyword">as</span> <span class="hljs-keyword">if</span> <span class="hljs-keyword">it</span> appeared only<br>once.<br></code></pre></td></tr></table></figure>
-
+<figure class="highlight livecodeserver"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/></pre></td><td class="code"><pre><code class="hljs livecodeserver">If <span class="hljs-keyword">the</span> same qualifier appears more than once <span class="hljs-keyword">in</span> <span class="hljs-keyword">the</span> same specifier-qualifier-list, either<br/>directly <span class="hljs-keyword">or</span> via <span class="hljs-literal">one</span> <span class="hljs-keyword">or</span> more typedefs, <span class="hljs-keyword">the</span> behavior is <span class="hljs-keyword">the</span> same <span class="hljs-keyword">as</span> <span class="hljs-keyword">if</span> <span class="hljs-keyword">it</span> appeared only<br/>once.<br/></code></pre></td></tr></table></figure>
 <p><strong>结论</strong>：</p>
 <ul>
 <li>以前的 C 标准不允许重复声明</li>
@@ -397,426 +126,16 @@
 <li>只是老版本的 GCC 遵循老的 C 标准，编译会报错</li>
 </ul>
 <p>但是 librdkafka 明确表示以后不支持 CentOS 6 和 7，所以也没什么好说的。CentOS 8 的 GCC 版本一般为 8.3，可以正常编译。后续需要推动客户升级操作系统，毕竟后续会出现越来越多的兼容性问题。</p>
-
-                
-              </div>
-            
-            <hr/>
-            <div>
-              <div class="post-metas my-3">
-  
-  
-    <div class="post-meta">
-      <i class="iconfont icon-tags"></i>
-      
-        <a href="/tags/gcc/" class="print-no-link">#gcc</a>
-      
-        <a href="/tags/fcommon/" class="print-no-link">#fcommon</a>
-      
-        <a href="/tags/fno-common/" class="print-no-link">#fno-common</a>
-      
-    </div>
-  
 </div>
-
-
-              
-  
-
-  <div class="license-box my-3">
-    <div class="license-title">
-      <div>gcc编译选项--fcommon</div>
-      <div>https://zjfans.github.io/2024/08/17/gcc编译选项--fcommon/</div>
-    </div>
-    <div class="license-meta">
-      
-        <div class="license-meta-item">
-          <div>作者</div>
-          <div>张三疯</div>
-        </div>
-      
-      
-        <div class="license-meta-item license-meta-date">
-          <div>发布于</div>
-          <div>2024年8月17日</div>
-        </div>
-      
-      
-      
-        <div class="license-meta-item">
-          <div>许可协议</div>
-          <div>
-            
-              
-              
-                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
-                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
-                    <i class="iconfont icon-by"></i>
-                  </span>
-                </a>
-              
-            
-          </div>
-        </div>
-      
-    </div>
-    <div class="license-icon iconfont"></div>
-  </div>
-
-
-
-              
-                <div class="post-prevnext my-3">
-                  <article class="post-prev col-6">
-                    
-                    
-                      <a href="/2024/08/25/Problems%20with%20ingress-nginx%20using%20limit_except/" title="ingress-nginx使用limit_except的问题">
-                        <i class="iconfont icon-arrowleft"></i>
-                        <span class="hidden-mobile">ingress-nginx使用limit_except的问题</span>
-                        <span class="visible-mobile">上一篇</span>
-                      </a>
-                    
-                  </article>
-                  <article class="post-next col-6">
-                    
-                    
-                      <a href="/2024/08/13/chunked%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F%E5%BC%95%E5%8F%91%E7%9A%84%E9%97%AE%E9%A2%98/" title="chunked编码格式引发的问题">
-                        <span class="hidden-mobile">chunked编码格式引发的问题</span>
-                        <span class="visible-mobile">下一篇</span>
-                        <i class="iconfont icon-arrowright"></i>
-                      </a>
-                    
-                  </article>
-                </div>
-              
-            </div>
-
-            
-  
-  
-    <article id="comments" lazyload>
-      
-    <div id="giscus" class="giscus"></div>
-    <script type="text/javascript">
-      Fluid.utils.loadComments('#giscus', function() {
-        var options = {"repo":"ZJfans/ZJfans.github.io","repo-id":"R_kgDOLYg-XA","category":"Announcements","category-id":"DIC_kwDOLYg-XM4Ceo1C","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"bottom","lang":"zh-CN"};
-        var attributes = {};
-        for (let option in options) {
-          if (!option.startsWith('theme-')) {
-            var key = option.startsWith('data-') ? option : 'data-' + option;
-            attributes[key] = options[option];
-          }
-        }
-        var light = 'light';
-        var dark = 'dark';
-        window.GiscusThemeLight = light;
-        window.GiscusThemeDark = dark;
-        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
-        for (let attribute in attributes) {
-          var value = attributes[attribute];
-          if (value === undefined || value === null || value === '') {
-            delete attributes[attribute];
-          }
-        }
-        var s = document.createElement('script');
-        s.setAttribute('src', 'https://giscus.app/client.js');
-        s.setAttribute('crossorigin', 'anonymous');
-        for (let attribute in attributes) {
-          s.setAttribute(attribute, attributes[attribute]);
-        }
-        var ss = document.getElementsByTagName('script');
-        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
-        e.parentNode.insertBefore(s, e.nextSibling);
-      });
-    </script>
-    <noscript>Please enable JavaScript to view the comments</noscript>
-
-
-    </article>
-  
-
-
-          </article>
-        </div>
-      </div>
-    </div>
-
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-  <aside class="sidebar" style="margin-left: -1rem">
-    <div id="toc">
-  <p class="toc-header">
-    <i class="iconfont icon-list"></i>
-    <span>目录</span>
-  </p>
-  <div class="toc-body" id="toc-body"></div>
-</div>
-
-
-
-  </aside>
-
-
-    </div>
-  </div>
-</div>
-
-
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-
-
-
-
-    
-
-    
-      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
-        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
-      </a>
-    
-
-    
-      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
-     aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header text-center">
-        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
-        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body mx-3">
-        <div class="md-form mb-5">
-          <input type="text" id="local-search-input" class="form-control validate">
-          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
-        </div>
-        <div class="list-group" id="local-search-result"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-    
-
-    
-  </main>
-
-  <footer>
-    <div class="footer-inner">
-  
-    <div class="footer-content">
-       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
-    </div>
-  
-  
-    <div class="statistics">
-  
-  
-
-  
-    
-      <span id="busuanzi_container_site_pv" style="display: none">
-        总访问量 
-        <span id="busuanzi_value_site_pv"></span>
-         次
-      </span>
-    
-    
-      <span id="busuanzi_container_site_uv" style="display: none">
-        总访客数 
-        <span id="busuanzi_value_site_uv"></span>
-         人
-      </span>
-    
-    
-  
-</div>
-
-  
-  
-  
-</div>
-
-  </footer>
-
-  <!-- Scripts -->
-  
-  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
-  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
-
-  <script>
-    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
-    NProgress.start()
-    window.addEventListener('load', function() {
-      NProgress.done();
-    })
-  </script>
-
-
-<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
-<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
-<script  src="/js/events.js" ></script>
-<script  src="/js/plugins.js" ></script>
-
-
-  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
-  <script>
-    (function (window, document) {
-      var typing = Fluid.plugins.typing;
-      var subtitle = document.getElementById('subtitle');
-      if (!subtitle || !typing) {
-        return;
-      }
-      var text = subtitle.getAttribute('data-typed-text');
-      
-        typing(text);
-      
-    })(window, document);
-  </script>
-
-
-
-
-  
-    <script  src="/js/img-lazyload.js" ></script>
-  
-
-
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
-    var toc = jQuery('#toc');
-    if (toc.length === 0 || !window.tocbot) { return; }
-    var boardCtn = jQuery('#board-ctn');
-    var boardTop = boardCtn.offset().top;
-
-    window.tocbot.init(Object.assign({
-      tocSelector     : '#toc-body',
-      contentSelector : '.markdown-body',
-      linkClass       : 'tocbot-link',
-      activeLinkClass : 'tocbot-active-link',
-      listClass       : 'tocbot-list',
-      isCollapsedClass: 'tocbot-is-collapsed',
-      collapsibleClass: 'tocbot-is-collapsible',
-      scrollSmooth    : true,
-      includeTitleTags: true,
-      headingsOffset  : -boardTop,
-    }, CONFIG.toc));
-    if (toc.find('.toc-list-item').length > 0) {
-      toc.css('visibility', 'visible');
-    }
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('tocbot' in window) {
-        tocbot.refresh();
-        var toc = jQuery('#toc');
-        if (toc.length === 0 || !tocbot) {
-          return;
-        }
-        if (toc.find('.toc-list-item').length > 0) {
-          toc.css('visibility', 'visible');
-        }
-      }
-    });
-  });
-</script>
-
-
-  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
-
-  <script>Fluid.plugins.codeWidget();</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
-    window.anchors.options = {
-      placement: CONFIG.anchorjs.placement,
-      visible  : CONFIG.anchorjs.visible
-    };
-    if (CONFIG.anchorjs.icon) {
-      window.anchors.options.icon = CONFIG.anchorjs.icon;
-    }
-    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-    var res = [];
-    for (var item of el) {
-      res.push('.markdown-body > ' + item.trim());
-    }
-    if (CONFIG.anchorjs.placement === 'left') {
-      window.anchors.options.class = 'anchorjs-link-left';
-    }
-    window.anchors.add(res.join(', '));
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('anchors' in window) {
-        anchors.removeAll();
-        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-        var res = [];
-        for (var item of el) {
-          res.push('.markdown-body > ' + item.trim());
-        }
-        if (CONFIG.anchorjs.placement === 'left') {
-          anchors.options.class = 'anchorjs-link-left';
-        }
-        anchors.add(res.join(', '));
-      }
-    });
-  });
-</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
-    Fluid.plugins.fancyBox();
-  });
-</script>
-
-
-  <script>Fluid.plugins.imageCaption();</script>
-
-  <script  src="/js/local-search.js" ></script>
-
-  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
-
-
-
-
-
-<!-- 主题的启动项，将它保持在最底部 -->
-<!-- the boot of the theme, keep it at the bottom -->
-<script  src="/js/boot.js" ></script>
-
-
-  
-
-  <noscript>
-    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
-  </noscript>
-</body>
-</html>
+  <p class="license">作者 <a href="/about/">张三疯</a>　本文采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可协议。</p>
+  <div class="adjacent"><a href="/2024/08/13/chunked%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F%E5%BC%95%E5%8F%91%E7%9A%84%E9%97%AE%E9%A2%98/"><small>上一篇</small>chunked编码格式引发的问题</a><a href="/2024/08/25/Problems%20with%20ingress-nginx%20using%20limit_except/"><small>下一篇</small>ingress-nginx使用limit_except的问题</a></div>
+  <section id="comments"><h2>评论</h2><div class="giscus"></div></section>
+ </article>
+ <aside><details open><summary>本文目录</summary><a class="h2" href="#Multiple-Definition-%E9%94%99%E8%AF%AF">Multiple Definition 错误</a><a class="h2" href="#GCC-%E7%89%88%E6%9C%AC%E5%B7%AE%E5%BC%82">GCC 版本差异</a><a class="h3" href="#fno-common%EF%BC%88GCC-10-%E9%BB%98%E8%AE%A4%EF%BC%89">-fno-common（GCC 10+ 默认）</a><a class="h3" href="#fcommon%EF%BC%88GCC-9-%E5%8F%8A%E4%BB%A5%E4%B8%8B%E9%BB%98%E8%AE%A4%EF%BC%89">-fcommon（GCC 9 及以下默认）</a><a class="h3" href="#%E6%BD%9C%E5%9C%A8%E9%97%AE%E9%A2%98">潜在问题</a><a class="h2" href="#%E5%86%85%E5%AD%98%E6%A8%A1%E5%9E%8B">内存模型</a><a class="h2" href="#%E5%BC%BA%E7%AC%A6%E5%8F%B7-%E5%BC%B1%E7%AC%A6%E5%8F%B7">强符号/弱符号</a><a class="h2" href="#librdkafka-%E7%9A%84%E7%BC%96%E8%AF%91%E9%97%AE%E9%A2%98">librdkafka 的编译问题</a><a class="h3" href="#%E4%BB%A3%E7%A0%81%E5%88%86%E6%9E%90">代码分析</a><a class="h3" href="#C-%E8%AF%AD%E8%A8%80%E6%A0%87%E5%87%86%E5%B7%AE%E5%BC%82">C 语言标准差异</a></details></aside>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+ <div class="results" aria-live="polite"></div>
+</dialog>
+</body></html>

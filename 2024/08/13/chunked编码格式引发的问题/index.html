@@ -1,314 +1,43 @@
-
-
-<!DOCTYPE html>
-<html lang="zh-CN" data-default-color-scheme=auto>
-
-
-
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
-  <link rel="icon" href="/img/fluid.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  
-  <meta name="theme-color" content="#2f4154">
-  <meta name="author" content="张三疯">
-  <meta name="keywords" content="nginx,openresty,网关,HTTP/HTTPS,Websocket">
-  
-    <meta name="description" content="1、问题描述在适配某 CAS（Central Authentication Service）系统时，票据校验一直失败。通常导致该问题的原因包括：  网络连通性问题：网关与 CAS 服务器的网络不通，导致票据校验请求无法发送 DNS 解析问题：CAS 服务器的票据校验接口配置了域名，但在 Nginx 中未配置 DNS，导致域名无法解析，请求无法发送 Host 限制问题：配置了 IP 地址，但 CAS">
-<meta property="og:type" content="article">
-<meta property="og:title" content="chunked编码格式引发的问题">
-<meta property="og:url" content="https://zjfans.github.io/2024/08/13/chunked%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F%E5%BC%95%E5%8F%91%E7%9A%84%E9%97%AE%E9%A2%98/index.html">
-<meta property="og:site_name" content="ZJfans Blog">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chunked编码格式引发的问题 | 张三疯</title>
+<meta name="description" content="1、问题描述在适配某 CAS（Central Authentication Service）系统时，票据校验一直失败。通常导致该问题的原因包括：  网络连通性问题：网关与 CAS 服务器的网络不通，导致票据校验请求无法发送 DNS 解析问题：CAS 服务器的票据校验接口配置了域名，但在 Nginx 中未配置 DNS，导致域名无法解析，请求无法发送 Host 限制问题：配置了 IP 地址，但 CAS">
+<meta name="author" content="张三疯">
+<link rel="canonical" href="https://zjfans.github.io/2024/08/13/chunked%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F%E5%BC%95%E5%8F%91%E7%9A%84%E9%97%AE%E9%A2%98/">
+<meta property="og:title" content="chunked编码格式引发的问题 | 张三疯">
 <meta property="og:description" content="1、问题描述在适配某 CAS（Central Authentication Service）系统时，票据校验一直失败。通常导致该问题的原因包括：  网络连通性问题：网关与 CAS 服务器的网络不通，导致票据校验请求无法发送 DNS 解析问题：CAS 服务器的票据校验接口配置了域名，但在 Nginx 中未配置 DNS，导致域名无法解析，请求无法发送 Host 限制问题：配置了 IP 地址，但 CAS">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://zjfans.github.io/img/chunked-01.png">
-<meta property="og:image" content="https://zjfans.github.io/img/chunked-02.png">
-<meta property="og:image" content="https://zjfans.github.io/img/chunked-03.png">
-<meta property="article:published_time" content="2024-08-13T11:45:58.097Z">
-<meta property="article:modified_time" content="2026-01-07T07:57:28.102Z">
-<meta property="article:author" content="张三疯">
-<meta property="article:tag" content="http">
-<meta property="article:tag" content="Transfer-Encoding">
-<meta property="article:tag" content="chunked">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://zjfans.github.io/img/chunked-01.png">
-  
-  
-    <meta name="referrer" content="no-referrer-when-downgrade">
-  
-  
-  <title>chunked编码格式引发的问题 - ZJfans Blog</title>
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
-
-
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
-
-
-
-<!-- 主题依赖的图标库，不要自行修改 -->
-<!-- Do not modify the link that theme dependent icons -->
-
-<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
-
-
-
-<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
-
-
-<link  rel="stylesheet" href="/css/main.css" />
-
-
-  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
-  
-    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
-  
-
-
-
-
-  <script id="fluid-configs">
-    var Fluid = window.Fluid || {};
-    Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"zjfans.github.io","root":"/","version":"1.9.7","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
-
-    if (CONFIG.web_analytics.follow_dnt) {
-      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
-      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
-    }
-  </script>
-  <script  src="/js/utils.js" ></script>
-  <script  src="/js/color-schema.js" ></script>
-  
-
-  
-
-  
-    <!-- Google tag (gtag.js) -->
-    <script async>
-      if (!Fluid.ctx.dnt) {
-        Fluid.utils.createScript("https://www.googletagmanager.com/gtag/js?id=", function() {
-          window.dataLayer = window.dataLayer || [];
-          function gtag() {
-            dataLayer.push(arguments);
-          }
-          gtag('js', new Date());
-          gtag('config', '');
-        });
-      }
-    </script>
-  
-
-  
-
-  
-
-  
-
-  
-
-
-
-  
-<meta name="generator" content="Hexo 6.3.0"></head>
-
-
-<body>
-  
-
-  <header>
-    
-
-<div class="header-inner" style="height: 70vh;">
-  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
-  <div class="container">
-    <a class="navbar-brand" href="/">
-      <strong>ZJfans Blog</strong>
-    </a>
-
-    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
-            data-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <div class="animated-icon"><span></span><span></span><span></span></div>
-    </button>
-
-    <!-- Collapsible content -->
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav ml-auto text-center">
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/" target="_self">
-                <i class="iconfont icon-home-fill"></i>
-                <span>首页</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/archives/" target="_self">
-                <i class="iconfont icon-archive-fill"></i>
-                <span>归档</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/categories/" target="_self">
-                <i class="iconfont icon-category-fill"></i>
-                <span>分类</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/tags/" target="_self">
-                <i class="iconfont icon-tags-fill"></i>
-                <span>标签</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/about/" target="_self">
-                <i class="iconfont icon-user-fill"></i>
-                <span>关于</span>
-              </a>
-            </li>
-          
-        
-        
-          <li class="nav-item" id="search-btn">
-            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
-              <i class="iconfont icon-search"></i>
-            </a>
-          </li>
-          
-        
-        
-          <li class="nav-item" id="color-toggle-btn">
-            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
-              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
-            </a>
-          </li>
-        
-      </ul>
-    </div>
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zjfans.github.io/2024/08/13/chunked%E7%BC%96%E7%A0%81%E6%A0%BC%E5%BC%8F%E5%BC%95%E5%8F%91%E7%9A%84%E9%97%AE%E9%A2%98/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
+<link rel="icon" href="/assets/ink/mark.svg">
+<link rel="stylesheet" href="/css/highlight.css" id="syntax">
+<script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
+<link rel="stylesheet" href="/assets/ink/site.css">
+<script defer src="/assets/ink/site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-head">
+ <div class="wrap bar">
+  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <div class="tools">
+   <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
   </div>
-</nav>
-
-  
-
-<div id="banner" class="banner" parallax=true
-     style="background: url('/img/theodor-lundqvist-WHhbYArwFt8-unsplash.jpg') no-repeat center center; background-size: cover;">
-  <div class="full-bg-img">
-    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
-      <div class="banner-text text-center fade-in-up">
-        <div class="h2">
-          
-            <span id="subtitle" data-typed-text="chunked编码格式引发的问题"></span>
-          
-        </div>
-
-        
-          
-  <div class="mt-3">
-    
-    
-      <span class="post-meta">
-        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
-        <time datetime="2024-08-13 19:45" pubdate>
-          2024年8月13日 晚上
-        </time>
-      </span>
-    
-  </div>
-
-  <div class="mt-1">
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-chart"></i>
-        
-          2.1k 字
-        
-      </span>
-    
-
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-clock-fill"></i>
-        
-        
-        
-          18 分钟
-        
-      </span>
-    
-
-    
-    
-  </div>
-
-
-        
-      </div>
-
-      
-    </div>
-  </div>
-</div>
-
-</div>
-
-  </header>
-
-  <main>
-    
-      
-
-<div class="container-fluid nopadding-x">
-  <div class="row nomargin-x">
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-
-    </div>
-
-    <div class="col-lg-8 nopadding-x-md">
-      <div class="container nopadding-x-md" id="board-ctn">
-        <div id="board">
-          <article class="post-content mx-auto">
-            <h1 id="seo-header">chunked编码格式引发的问题</h1>
-            
-            
-              <div class="markdown-body">
-                
-                <h2 id="1、问题描述"><a href="#1、问题描述" class="headerlink" title="1、问题描述"></a>1、问题描述</h2><p>在适配某 CAS（Central Authentication Service）系统时，票据校验一直失败。通常导致该问题的原因包括：</p>
+ </div>
+</header>
+<main id="main">
+<div class="wrap reading">
+ <article>
+  <a class="back" href="/archives/">全部文章</a>
+  <h1 id="seo-header">chunked编码格式引发的问题</h1>
+  <div class="post-metas"><time datetime="2024-08-13 19:45">2024-08-13</time><a href="/tags/http/">#http</a><a href="/tags/Transfer-Encoding/">#Transfer-Encoding</a><a href="/tags/chunked/">#chunked</a></div>
+  <div class="markdown-body">
+<h2 id="1、问题描述"><a class="headerlink" href="#1、问题描述" title="1、问题描述"></a>1、问题描述</h2><p>在适配某 CAS（Central Authentication Service）系统时，票据校验一直失败。通常导致该问题的原因包括：</p>
 <ol>
 <li><strong>网络连通性问题</strong>：网关与 CAS 服务器的网络不通，导致票据校验请求无法发送</li>
 <li><strong>DNS 解析问题</strong>：CAS 服务器的票据校验接口配置了域名，但在 Nginx 中未配置 DNS，导致域名无法解析，请求无法发送</li>
@@ -316,495 +45,80 @@
 <li><strong>参数组装问题</strong>：票据校验请求的 service 参数组装不正确</li>
 </ol>
 <p>经过排查后，发现以上原因均不成立。通过抓包分析，确认 CAS 服务端正常返回了响应。</p>
-<h2 id="2、代码分析"><a href="#2、代码分析" class="headerlink" title="2、代码分析"></a>2、代码分析</h2><h3 id="2-1、问题定位"><a href="#2-1、问题定位" class="headerlink" title="2.1、问题定位"></a>2.1、问题定位</h3><p>既然 CAS 服务端正常返回了响应，问题应该出在网关侧。通过代码打印状态码和响应体，发现状态码确实是 200，但响应体（body）为 <code>nil</code>，即未能获取到响应体内容。</p>
-<p>我们使用的是 agentzh（章亦春）开发的 <code>lua-resty-http</code> 模块：<a target="_blank" rel="noopener" href="https://github.com/liseen/lua-resty-http">https://github.com/liseen/lua-resty-http</a></p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">local</span>  xxx   =  hc:request&#123;<br>    url = cas_validate_uri,<br>    method = <span class="hljs-string">&quot;GET&quot;</span>,<br>&#125;<br><br><span class="hljs-comment">--结果调用的是</span><br><br><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">request</span><span class="hljs-params">(self, reqt)</span></span><br></code></pre></td></tr></table></figure>
-
+<h2 id="2、代码分析"><a class="headerlink" href="#2、代码分析" title="2、代码分析"></a>2、代码分析</h2><h3 id="2-1、问题定位"><a class="headerlink" href="#2-1、问题定位" title="2.1、问题定位"></a>2.1、问题定位</h3><p>既然 CAS 服务端正常返回了响应，问题应该出在网关侧。通过代码打印状态码和响应体，发现状态码确实是 200，但响应体（body）为 <code>nil</code>，即未能获取到响应体内容。</p>
+<p>我们使用的是 agentzh（章亦春）开发的 <code>lua-resty-http</code> 模块：<a href="https://github.com/liseen/lua-resty-http" rel="noopener" target="_blank">https://github.com/liseen/lua-resty-http</a></p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">local</span>  xxx   =  hc:request{<br/>    url = cas_validate_uri,<br/>    method = <span class="hljs-string">"GET"</span>,<br/>}<br/><br/><span class="hljs-comment">--结果调用的是</span><br/><br/><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">request</span><span class="hljs-params">(self, reqt)</span></span><br/></code></pre></td></tr></table></figure>
 <p>其中接收响应body的代码是</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-comment">-- receive body</span><br>    <span class="hljs-keyword">if</span> shouldreceivebody(nreqt, code) <span class="hljs-keyword">then</span><br>        body, err = receivebody(sock, headers, nreqt)   <span class="hljs-comment">--接收body</span><br>        <span class="hljs-keyword">if</span> err <span class="hljs-keyword">then</span><br>            sock:<span class="hljs-built_in">close</span>()<br>            <span class="hljs-keyword">if</span> code == <span class="hljs-number">200</span> <span class="hljs-keyword">then</span><br>                <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>, code, headers, <span class="hljs-built_in">status</span>, <span class="hljs-literal">nil</span><br>            <span class="hljs-keyword">end</span><br>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, <span class="hljs-string">&quot;read body failed &quot;</span> .. err<br>        <span class="hljs-keyword">end</span><br>    <span class="hljs-keyword">end</span><br></code></pre></td></tr></table></figure>
-
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-comment">-- receive body</span><br/>    <span class="hljs-keyword">if</span> shouldreceivebody(nreqt, code) <span class="hljs-keyword">then</span><br/>        body, err = receivebody(sock, headers, nreqt)   <span class="hljs-comment">--接收body</span><br/>        <span class="hljs-keyword">if</span> err <span class="hljs-keyword">then</span><br/>            sock:<span class="hljs-built_in">close</span>()<br/>            <span class="hljs-keyword">if</span> code == <span class="hljs-number">200</span> <span class="hljs-keyword">then</span><br/>                <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>, code, headers, <span class="hljs-built_in">status</span>, <span class="hljs-literal">nil</span><br/>            <span class="hljs-keyword">end</span><br/>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, <span class="hljs-string">"read body failed "</span> .. err<br/>        <span class="hljs-keyword">end</span><br/>    <span class="hljs-keyword">end</span><br/></code></pre></td></tr></table></figure>
 <p>所以我们重点分析receivebody</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">local</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">receivebody</span><span class="hljs-params">(sock, headers, nreqt)</span></span><br>    <span class="hljs-comment">-- 接收响应体的函数</span><br>    <span class="hljs-comment">-- 参数：</span><br>    <span class="hljs-comment">--   sock: 套接字对象，用于读取数据</span><br>    <span class="hljs-comment">--   headers: HTTP 响应头</span><br>    <span class="hljs-comment">--   nreqt: 配置参数表，包含最大允许的响应体大小和回调函数</span><br><br>    <span class="hljs-keyword">local</span> t = headers[<span class="hljs-string">&quot;transfer-encoding&quot;</span>]  <span class="hljs-comment">-- 获取 Transfer-Encoding 头部</span><br>    <span class="hljs-keyword">local</span> body = &#123;&#125;                         <span class="hljs-comment">-- 存储响应体数据块</span><br>    <span class="hljs-keyword">local</span> callback = nreqt.body_callback    <span class="hljs-comment">-- 获取回调函数</span><br><br>    <span class="hljs-comment">-- 如果没有提供回调函数，使用默认回调</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> callback <span class="hljs-keyword">then</span><br>        <span class="hljs-keyword">local</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">bc</span><span class="hljs-params">(data, chunked_header, ...)</span></span><br>            <span class="hljs-keyword">if</span> chunked_header <span class="hljs-keyword">then</span> <span class="hljs-keyword">return</span> <span class="hljs-keyword">end</span>  <span class="hljs-comment">-- 跳过 chunked 头部</span><br>            body[#body+<span class="hljs-number">1</span>] = data              <span class="hljs-comment">-- 将数据块添加到 body 表</span><br>        <span class="hljs-keyword">end</span><br>        callback = bc<br>    <span class="hljs-keyword">end</span><br><br>    <span class="hljs-comment">-- 处理 Chunked 传输编码</span><br>    <span class="hljs-keyword">if</span> t <span class="hljs-keyword">and</span> t ~= <span class="hljs-string">&quot;identity&quot;</span> <span class="hljs-keyword">then</span><br>        <span class="hljs-keyword">while</span> <span class="hljs-literal">true</span> <span class="hljs-keyword">do</span><br>            <span class="hljs-comment">-- 读取块头部（十六进制长度 + \r\n）</span><br>            <span class="hljs-keyword">local</span> chunk_header = sock:receiveuntil(<span class="hljs-string">&quot;\r\n&quot;</span>)<br>            <span class="hljs-keyword">local</span> data, err, partial = chunk_header()<br><br>            <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> data <span class="hljs-keyword">then</span><br>                <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err  <span class="hljs-comment">-- 读取失败，返回错误</span><br>            <span class="hljs-keyword">end</span><br><br>            <span class="hljs-keyword">if</span> data == <span class="hljs-string">&quot;0&quot;</span> <span class="hljs-keyword">then</span><br>                <span class="hljs-comment">-- 块大小为 0，表示传输结束</span><br>                <span class="hljs-keyword">return</span> <span class="hljs-built_in">table</span>.<span class="hljs-built_in">concat</span>(body)<br>            <span class="hljs-keyword">else</span><br>                <span class="hljs-comment">-- 将十六进制长度转换为数字</span><br>                <span class="hljs-keyword">local</span> length = <span class="hljs-built_in">tonumber</span>(data, <span class="hljs-number">16</span>)<br>                <br>                <span class="hljs-comment">-- <span class="hljs-doctag">TODO:</span> 检查块大小是否超过 max_body_size</span><br>                <br>                <span class="hljs-comment">-- 读取指定长度的数据块</span><br>                <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, length, nreqt.fetch_size, callback)<br>                <span class="hljs-keyword">if</span> err <span class="hljs-keyword">then</span><br>                    <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br>                <span class="hljs-keyword">end</span><br>            <span class="hljs-keyword">end</span><br>        <span class="hljs-keyword">end</span><br>    <span class="hljs-comment">-- 处理 Content-Length 方式</span><br>    <span class="hljs-keyword">elseif</span> headers[<span class="hljs-string">&quot;content-length&quot;</span>] ~= <span class="hljs-literal">nil</span> <span class="hljs-keyword">and</span> <span class="hljs-built_in">tonumber</span>(headers[<span class="hljs-string">&quot;content-length&quot;</span>]) &gt;= <span class="hljs-number">0</span> <span class="hljs-keyword">then</span><br>        <span class="hljs-keyword">local</span> length = <span class="hljs-built_in">tonumber</span>(headers[<span class="hljs-string">&quot;content-length&quot;</span>])<br>        <br>        <span class="hljs-comment">-- 如果内容长度超过最大限制，进行截断</span><br>        <span class="hljs-keyword">if</span> length &gt; nreqt.max_body_size <span class="hljs-keyword">then</span><br>            ngx.<span class="hljs-built_in">log</span>(ngx.INFO, <span class="hljs-string">&#x27;content-length &gt; nreqt.max_body_size !! Tail it !&#x27;</span>)<br>            length = nreqt.max_body_size<br>        <span class="hljs-keyword">end</span><br><br>        <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, length, nreqt.fetch_size, callback)<br>        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ok <span class="hljs-keyword">then</span><br>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br>        <span class="hljs-keyword">end</span><br>    <span class="hljs-comment">-- 既没有 Transfer-Encoding 也没有 Content-Length，假设在连接关闭时结束</span><br>    <span class="hljs-keyword">else</span><br>        <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, nreqt.max_body_size, nreqt.fetch_size, callback)<br>        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ok <span class="hljs-keyword">then</span><br>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br>        <span class="hljs-keyword">end</span><br>    <span class="hljs-keyword">end</span><br><br>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">table</span>.<span class="hljs-built_in">concat</span>(body)  <span class="hljs-comment">-- 合并所有数据块并返回</span><br><span class="hljs-keyword">end</span><br></code></pre></td></tr></table></figure>
-
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/><span class="line">27</span><br/><span class="line">28</span><br/><span class="line">29</span><br/><span class="line">30</span><br/><span class="line">31</span><br/><span class="line">32</span><br/><span class="line">33</span><br/><span class="line">34</span><br/><span class="line">35</span><br/><span class="line">36</span><br/><span class="line">37</span><br/><span class="line">38</span><br/><span class="line">39</span><br/><span class="line">40</span><br/><span class="line">41</span><br/><span class="line">42</span><br/><span class="line">43</span><br/><span class="line">44</span><br/><span class="line">45</span><br/><span class="line">46</span><br/><span class="line">47</span><br/><span class="line">48</span><br/><span class="line">49</span><br/><span class="line">50</span><br/><span class="line">51</span><br/><span class="line">52</span><br/><span class="line">53</span><br/><span class="line">54</span><br/><span class="line">55</span><br/><span class="line">56</span><br/><span class="line">57</span><br/><span class="line">58</span><br/><span class="line">59</span><br/><span class="line">60</span><br/><span class="line">61</span><br/><span class="line">62</span><br/><span class="line">63</span><br/><span class="line">64</span><br/><span class="line">65</span><br/><span class="line">66</span><br/><span class="line">67</span><br/><span class="line">68</span><br/><span class="line">69</span><br/><span class="line">70</span><br/><span class="line">71</span><br/></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">local</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">receivebody</span><span class="hljs-params">(sock, headers, nreqt)</span></span><br/>    <span class="hljs-comment">-- 接收响应体的函数</span><br/>    <span class="hljs-comment">-- 参数：</span><br/>    <span class="hljs-comment">--   sock: 套接字对象，用于读取数据</span><br/>    <span class="hljs-comment">--   headers: HTTP 响应头</span><br/>    <span class="hljs-comment">--   nreqt: 配置参数表，包含最大允许的响应体大小和回调函数</span><br/><br/>    <span class="hljs-keyword">local</span> t = headers[<span class="hljs-string">"transfer-encoding"</span>]  <span class="hljs-comment">-- 获取 Transfer-Encoding 头部</span><br/>    <span class="hljs-keyword">local</span> body = {}                         <span class="hljs-comment">-- 存储响应体数据块</span><br/>    <span class="hljs-keyword">local</span> callback = nreqt.body_callback    <span class="hljs-comment">-- 获取回调函数</span><br/><br/>    <span class="hljs-comment">-- 如果没有提供回调函数，使用默认回调</span><br/>    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> callback <span class="hljs-keyword">then</span><br/>        <span class="hljs-keyword">local</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">bc</span><span class="hljs-params">(data, chunked_header, ...)</span></span><br/>            <span class="hljs-keyword">if</span> chunked_header <span class="hljs-keyword">then</span> <span class="hljs-keyword">return</span> <span class="hljs-keyword">end</span>  <span class="hljs-comment">-- 跳过 chunked 头部</span><br/>            body[#body+<span class="hljs-number">1</span>] = data              <span class="hljs-comment">-- 将数据块添加到 body 表</span><br/>        <span class="hljs-keyword">end</span><br/>        callback = bc<br/>    <span class="hljs-keyword">end</span><br/><br/>    <span class="hljs-comment">-- 处理 Chunked 传输编码</span><br/>    <span class="hljs-keyword">if</span> t <span class="hljs-keyword">and</span> t ~= <span class="hljs-string">"identity"</span> <span class="hljs-keyword">then</span><br/>        <span class="hljs-keyword">while</span> <span class="hljs-literal">true</span> <span class="hljs-keyword">do</span><br/>            <span class="hljs-comment">-- 读取块头部（十六进制长度 + \r\n）</span><br/>            <span class="hljs-keyword">local</span> chunk_header = sock:receiveuntil(<span class="hljs-string">"\r\n"</span>)<br/>            <span class="hljs-keyword">local</span> data, err, partial = chunk_header()<br/><br/>            <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> data <span class="hljs-keyword">then</span><br/>                <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err  <span class="hljs-comment">-- 读取失败，返回错误</span><br/>            <span class="hljs-keyword">end</span><br/><br/>            <span class="hljs-keyword">if</span> data == <span class="hljs-string">"0"</span> <span class="hljs-keyword">then</span><br/>                <span class="hljs-comment">-- 块大小为 0，表示传输结束</span><br/>                <span class="hljs-keyword">return</span> <span class="hljs-built_in">table</span>.<span class="hljs-built_in">concat</span>(body)<br/>            <span class="hljs-keyword">else</span><br/>                <span class="hljs-comment">-- 将十六进制长度转换为数字</span><br/>                <span class="hljs-keyword">local</span> length = <span class="hljs-built_in">tonumber</span>(data, <span class="hljs-number">16</span>)<br/>                <br/>                <span class="hljs-comment">-- <span class="hljs-doctag">TODO:</span> 检查块大小是否超过 max_body_size</span><br/>                <br/>                <span class="hljs-comment">-- 读取指定长度的数据块</span><br/>                <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, length, nreqt.fetch_size, callback)<br/>                <span class="hljs-keyword">if</span> err <span class="hljs-keyword">then</span><br/>                    <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br/>                <span class="hljs-keyword">end</span><br/>            <span class="hljs-keyword">end</span><br/>        <span class="hljs-keyword">end</span><br/>    <span class="hljs-comment">-- 处理 Content-Length 方式</span><br/>    <span class="hljs-keyword">elseif</span> headers[<span class="hljs-string">"content-length"</span>] ~= <span class="hljs-literal">nil</span> <span class="hljs-keyword">and</span> <span class="hljs-built_in">tonumber</span>(headers[<span class="hljs-string">"content-length"</span>]) &gt;= <span class="hljs-number">0</span> <span class="hljs-keyword">then</span><br/>        <span class="hljs-keyword">local</span> length = <span class="hljs-built_in">tonumber</span>(headers[<span class="hljs-string">"content-length"</span>])<br/>        <br/>        <span class="hljs-comment">-- 如果内容长度超过最大限制，进行截断</span><br/>        <span class="hljs-keyword">if</span> length &gt; nreqt.max_body_size <span class="hljs-keyword">then</span><br/>            ngx.<span class="hljs-built_in">log</span>(ngx.INFO, <span class="hljs-string">'content-length &gt; nreqt.max_body_size !! Tail it !'</span>)<br/>            length = nreqt.max_body_size<br/>        <span class="hljs-keyword">end</span><br/><br/>        <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, length, nreqt.fetch_size, callback)<br/>        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ok <span class="hljs-keyword">then</span><br/>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br/>        <span class="hljs-keyword">end</span><br/>    <span class="hljs-comment">-- 既没有 Transfer-Encoding 也没有 Content-Length，假设在连接关闭时结束</span><br/>    <span class="hljs-keyword">else</span><br/>        <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, nreqt.max_body_size, nreqt.fetch_size, callback)<br/>        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> ok <span class="hljs-keyword">then</span><br/>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br/>        <span class="hljs-keyword">end</span><br/>    <span class="hljs-keyword">end</span><br/><br/>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">table</span>.<span class="hljs-built_in">concat</span>(body)  <span class="hljs-comment">-- 合并所有数据块并返回</span><br/><span class="hljs-keyword">end</span><br/></code></pre></td></tr></table></figure>
 <p>通过抓包分析，响应的编码格式为 <strong>Transfer-Encoding: chunked</strong>，因此确认代码走到了上述解析 chunked 的逻辑分支。在关键代码处打印日志后，发现读取失败，返回了错误：</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> data <span class="hljs-keyword">then</span><br>    <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br><span class="hljs-keyword">end</span><br></code></pre></td></tr></table></figure>
-
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> data <span class="hljs-keyword">then</span><br/>    <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br/><span class="hljs-keyword">end</span><br/></code></pre></td></tr></table></figure>
 <p>那么为什么读取会失败？需要进一步分析服务端返回的数据格式。</p>
-<h3 id="2-2、Chunked-传输编码原理"><a href="#2-2、Chunked-传输编码原理" class="headerlink" title="2.2、Chunked 传输编码原理"></a>2.2、Chunked 传输编码原理</h3><p>HTTP 中的 <code>Chunked</code> 传输编码是一种在不预先知道响应数据大小的情况下进行数据传输的方式。通常在 HTTP 响应中，服务器会在头部发送 <code>Content-Length</code> 字段，指定即将发送的数据的总长度。然而，有时候服务器在生成响应内容时并不知道最终的内容长度（例如动态生成的内容），这时候可以使用 <code>Chunked</code> 传输编码。</p>
-<h4 id="Chunked-传输编码的基本工作原理"><a href="#Chunked-传输编码的基本工作原理" class="headerlink" title="Chunked 传输编码的基本工作原理"></a>Chunked 传输编码的基本工作原理</h4><p>在 <code>Chunked</code> 传输编码中，响应体被分割成一系列块（chunks），每个块可以有不同的大小。每个块由两部分组成：</p>
+<h3 id="2-2、Chunked-传输编码原理"><a class="headerlink" href="#2-2、Chunked-传输编码原理" title="2.2、Chunked 传输编码原理"></a>2.2、Chunked 传输编码原理</h3><p>HTTP 中的 <code>Chunked</code> 传输编码是一种在不预先知道响应数据大小的情况下进行数据传输的方式。通常在 HTTP 响应中，服务器会在头部发送 <code>Content-Length</code> 字段，指定即将发送的数据的总长度。然而，有时候服务器在生成响应内容时并不知道最终的内容长度（例如动态生成的内容），这时候可以使用 <code>Chunked</code> 传输编码。</p>
+<h4 id="Chunked-传输编码的基本工作原理"><a class="headerlink" href="#Chunked-传输编码的基本工作原理" title="Chunked 传输编码的基本工作原理"></a>Chunked 传输编码的基本工作原理</h4><p>在 <code>Chunked</code> 传输编码中，响应体被分割成一系列块（chunks），每个块可以有不同的大小。每个块由两部分组成：</p>
 <ol>
 <li><strong>块头部（Chunk Header）</strong>：指定块的大小（以十六进制表示），后面紧跟着回车换行符（<code>\r\n</code>）</li>
 <li><strong>数据块（Chunk Data）</strong>：紧跟在块头部之后的实际数据，数据块的长度由块头部指定。块数据后面也跟着回车换行符（<code>\r\n</code>）</li>
 </ol>
 <p>响应的最后一个块是一个特殊的块，它的大小为 0，表示数据传输的结束。</p>
-<h4 id="客户端解析-Chunked-数据"><a href="#客户端解析-Chunked-数据" class="headerlink" title="客户端解析 Chunked 数据"></a>客户端解析 Chunked 数据</h4><p>客户端接收到 <code>Chunked</code> 编码的响应时，会逐块解析数据，直到遇到大小为 <code>0</code> 的块。具体的解析步骤如下：</p>
+<h4 id="客户端解析-Chunked-数据"><a class="headerlink" href="#客户端解析-Chunked-数据" title="客户端解析 Chunked 数据"></a>客户端解析 Chunked 数据</h4><p>客户端接收到 <code>Chunked</code> 编码的响应时，会逐块解析数据，直到遇到大小为 <code>0</code> 的块。具体的解析步骤如下：</p>
 <ol>
 <li>读取块头部，确定当前块的大小</li>
 <li>读取指定大小的数据块</li>
 <li>继续读取下一个块，重复步骤 1 和 2</li>
 <li>当遇到大小为 <code>0</code> 的块时，停止读取</li>
 </ol>
-<h4 id="常规的内容传输方式"><a href="#常规的内容传输方式" class="headerlink" title="常规的内容传输方式"></a>常规的内容传输方式</h4><p>在通常情况下，当服务器要发送响应时，会先计算好整个响应体的大小，并在 HTTP 响应头的 <code>Content-Length</code> 字段中告知客户端。例如，服务器在发送一个 HTML 页面时，可能会先生成整个页面内容，计算出它的大小，然后在响应头中设置 <code>Content-Length</code>，再将整个内容一次性发送给客户端。</p>
+<h4 id="常规的内容传输方式"><a class="headerlink" href="#常规的内容传输方式" title="常规的内容传输方式"></a>常规的内容传输方式</h4><p>在通常情况下，当服务器要发送响应时，会先计算好整个响应体的大小，并在 HTTP 响应头的 <code>Content-Length</code> 字段中告知客户端。例如，服务器在发送一个 HTML 页面时，可能会先生成整个页面内容，计算出它的大小，然后在响应头中设置 <code>Content-Length</code>，再将整个内容一次性发送给客户端。</p>
 <p>这种方式的缺点：</p>
 <ol>
 <li><strong>延迟高</strong>：服务器必须等待整个内容生成完毕，才能开始发送，这增加了初始延迟</li>
 <li><strong>不适合动态生成的内容</strong>：如果内容是逐步生成的（例如来自数据库的查询结果或通过流处理的内容），服务器需要等到所有内容都生成后才能计算总大小并发送</li>
 </ol>
-<h4 id="Chunked-传输编码的优势"><a href="#Chunked-传输编码的优势" class="headerlink" title="Chunked 传输编码的优势"></a>Chunked 传输编码的优势</h4><p>使用 <code>Chunked</code> 传输编码，服务器不需要预先知道响应内容的总大小。相反，它可以在生成内容的同时逐步将内容以块的形式发送给客户端，从而降低延迟并支持流式传输。</p>
-<h3 id="2-3、问题分析"><a href="#2-3、问题分析" class="headerlink" title="2.3、问题分析"></a>2.3、问题分析</h3><p>了解了 Chunked 传输编码的原理后，我们来分析服务端返回的数据是否正常。使用 TCP 追踪流展示数据：</p>
-<p><img src="/img/chunked-01.png" srcset="/img/loading.gif" lazyload alt="chunked-01"></p>
+<h4 id="Chunked-传输编码的优势"><a class="headerlink" href="#Chunked-传输编码的优势" title="Chunked 传输编码的优势"></a>Chunked 传输编码的优势</h4><p>使用 <code>Chunked</code> 传输编码，服务器不需要预先知道响应内容的总大小。相反，它可以在生成内容的同时逐步将内容以块的形式发送给客户端，从而降低延迟并支持流式传输。</p>
+<h3 id="2-3、问题分析"><a class="headerlink" href="#2-3、问题分析" title="2.3、问题分析"></a>2.3、问题分析</h3><p>了解了 Chunked 传输编码的原理后，我们来分析服务端返回的数据是否正常。使用 TCP 追踪流展示数据：</p>
+<p><img alt="chunked-01" height="683" loading="lazy" src="/img/chunked-01.png" width="1053"/></p>
 <p>十六进制视图：</p>
-<p><img src="/img/chunked-02.png" srcset="/img/loading.gif" lazyload alt="chunked-02"></p>
+<p><img alt="chunked-02" height="77" loading="lazy" src="/img/chunked-02.png" width="443"/></p>
 <p><strong>问题发现</strong>：数据格式明显有问题。让我们回到代码逻辑：</p>
 <ul>
-<li>代码期望读取到块头部为 <code>&quot;0&quot;</code>（十六进制 <code>30</code>）时，才认为数据传输结束</li>
-<li>但实际返回的是 <code>&quot;0000&quot;</code>（十六进制 <code>30 30 30 30</code>），而不是单个 <code>&quot;0&quot;</code></li>
+<li>代码期望读取到块头部为 <code>"0"</code>（十六进制 <code>30</code>）时，才认为数据传输结束</li>
+<li>但实际返回的是 <code>"0000"</code>（十六进制 <code>30 30 30 30</code>），而不是单个 <code>"0"</code></li>
 </ul>
 <p>从十六进制视图可以明显看出：</p>
 <ul>
-<li><strong>期望格式</strong>：<code>30 0d 0a</code>（即 <code>&quot;0\r\n&quot;</code>，表示结束块）</li>
-<li><strong>实际格式</strong>：<code>30 30 30 30 0d 0a</code>（即 <code>&quot;0000\r\n&quot;</code>）</li>
+<li><strong>期望格式</strong>：<code>30 0d 0a</code>（即 <code>"0\r\n"</code>，表示结束块）</li>
+<li><strong>实际格式</strong>：<code>30 30 30 30 0d 0a</code>（即 <code>"0000\r\n"</code>）</li>
 </ul>
-<p>因此客户端会一直尝试读取数据，无法识别结束标志。从响应头 <code>Connection: close</code> 可以知道，这个连接在传输完数据后会关闭。当连接关闭时，<code>chunk_header()</code> 函数会返回错误，<code>err</code> 实际上是 <code>&quot;closed&quot;</code>。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">local</span> chunk_header = sock:receiveuntil(<span class="hljs-string">&quot;\r\n&quot;</span>)<br><span class="hljs-keyword">local</span> data, err, partial = chunk_header()<br><span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> data <span class="hljs-keyword">then</span><br>    <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br><span class="hljs-keyword">else</span><br>    <span class="hljs-keyword">if</span> data == <span class="hljs-string">&quot;0&quot;</span> <span class="hljs-keyword">then</span>  <span class="hljs-comment">-- 只有读到 &quot;0&quot; 才会认为数据结束</span><br>        <span class="hljs-keyword">return</span> <span class="hljs-built_in">table</span>.<span class="hljs-built_in">concat</span>(body)  <span class="hljs-comment">-- end of chunk</span><br>    <span class="hljs-keyword">else</span><br>        <span class="hljs-keyword">local</span> length = <span class="hljs-built_in">tonumber</span>(data, <span class="hljs-number">16</span>)  <span class="hljs-comment">-- 将十六进制长度转换为数字</span><br>        <br>        <span class="hljs-comment">-- <span class="hljs-doctag">TODO:</span> 检查 nreqt.max_body_size</span><br>        <br>        <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, length, nreqt.fetch_size, callback)<br>        <span class="hljs-keyword">if</span> err <span class="hljs-keyword">then</span><br>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br>        <span class="hljs-keyword">end</span><br>    <span class="hljs-keyword">end</span><br><span class="hljs-keyword">end</span><br></code></pre></td></tr></table></figure>
-
-<p><strong>结论</strong>：问题可以确认是 CAS 服务端返回的 Chunked 数据格式有问题，结束块应该是 <code>&quot;0\r\n&quot;</code>，但实际返回了 <code>&quot;0000\r\n&quot;</code>，导致客户端无法正确识别传输结束标志。</p>
-<h2 id="3、问题解决"><a href="#3、问题解决" class="headerlink" title="3、问题解决"></a>3、问题解决</h2><h3 id="3-1、本地验证"><a href="#3-1、本地验证" class="headerlink" title="3.1、本地验证"></a>3.1、本地验证</h3><p>联系了 CAS 服务商，被告知该 CAS 系统是基于开源版本使用的，服务商对源码的掌握程度一般，沟通比较困难。由于对这个问题比较感兴趣，因此使用对应的开源版本进行验证：</p>
+<p>因此客户端会一直尝试读取数据，无法识别结束标志。从响应头 <code>Connection: close</code> 可以知道，这个连接在传输完数据后会关闭。当连接关闭时，<code>chunk_header()</code> 函数会返回错误，<code>err</code> 实际上是 <code>"closed"</code>。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/></pre></td><td class="code"><pre><code class="hljs lua"><span class="hljs-keyword">local</span> chunk_header = sock:receiveuntil(<span class="hljs-string">"\r\n"</span>)<br/><span class="hljs-keyword">local</span> data, err, partial = chunk_header()<br/><span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> data <span class="hljs-keyword">then</span><br/>    <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br/><span class="hljs-keyword">else</span><br/>    <span class="hljs-keyword">if</span> data == <span class="hljs-string">"0"</span> <span class="hljs-keyword">then</span>  <span class="hljs-comment">-- 只有读到 "0" 才会认为数据结束</span><br/>        <span class="hljs-keyword">return</span> <span class="hljs-built_in">table</span>.<span class="hljs-built_in">concat</span>(body)  <span class="hljs-comment">-- end of chunk</span><br/>    <span class="hljs-keyword">else</span><br/>        <span class="hljs-keyword">local</span> length = <span class="hljs-built_in">tonumber</span>(data, <span class="hljs-number">16</span>)  <span class="hljs-comment">-- 将十六进制长度转换为数字</span><br/>        <br/>        <span class="hljs-comment">-- <span class="hljs-doctag">TODO:</span> 检查 nreqt.max_body_size</span><br/>        <br/>        <span class="hljs-keyword">local</span> ok, err = read_body_data(sock, length, nreqt.fetch_size, callback)<br/>        <span class="hljs-keyword">if</span> err <span class="hljs-keyword">then</span><br/>            <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span>, err<br/>        <span class="hljs-keyword">end</span><br/>    <span class="hljs-keyword">end</span><br/><span class="hljs-keyword">end</span><br/></code></pre></td></tr></table></figure>
+<p><strong>结论</strong>：问题可以确认是 CAS 服务端返回的 Chunked 数据格式有问题，结束块应该是 <code>"0\r\n"</code>，但实际返回了 <code>"0000\r\n"</code>，导致客户端无法正确识别传输结束标志。</p>
+<h2 id="3、问题解决"><a class="headerlink" href="#3、问题解决" title="3、问题解决"></a>3、问题解决</h2><h3 id="3-1、本地验证"><a class="headerlink" href="#3-1、本地验证" title="3.1、本地验证"></a>3.1、本地验证</h3><p>联系了 CAS 服务商，被告知该 CAS 系统是基于开源版本使用的，服务商对源码的掌握程度一般，沟通比较困难。由于对这个问题比较感兴趣，因此使用对应的开源版本进行验证：</p>
 <ul>
-<li><strong>CAS 源码地址</strong>：<a target="_blank" rel="noopener" href="https://github.com/apereo/cas/tree/5.3.x?tab=readme-ov-file">https://github.com/apereo/cas/tree/5.3.x?tab=readme-ov-file</a></li>
-<li><strong>安装参考文档</strong>：<a target="_blank" rel="noopener" href="https://www.cnblogs.com/hellxz/p/15740935.html">https://www.cnblogs.com/hellxz/p/15740935.html</a></li>
-<li><strong>Tomcat 下载</strong>：<a target="_blank" rel="noopener" href="https://dlcdn.apache.org/tomcat/tomcat-9/v9.0.93/bin/">https://dlcdn.apache.org/tomcat/tomcat-9/v9.0.93/bin/</a></li>
-<li><strong>CAS WAR 包</strong>：<a target="_blank" rel="noopener" href="https://repo1.maven.org/maven2/org/apereo/cas/cas-server-webapp-tomcat/">https://repo1.maven.org/maven2/org/apereo/cas/cas-server-webapp-tomcat/</a></li>
+<li><strong>CAS 源码地址</strong>：<a href="https://github.com/apereo/cas/tree/5.3.x?tab=readme-ov-file" rel="noopener" target="_blank">https://github.com/apereo/cas/tree/5.3.x?tab=readme-ov-file</a></li>
+<li><strong>安装参考文档</strong>：<a href="https://www.cnblogs.com/hellxz/p/15740935.html" rel="noopener" target="_blank">https://www.cnblogs.com/hellxz/p/15740935.html</a></li>
+<li><strong>Tomcat 下载</strong>：<a href="https://dlcdn.apache.org/tomcat/tomcat-9/v9.0.93/bin/" rel="noopener" target="_blank">https://dlcdn.apache.org/tomcat/tomcat-9/v9.0.93/bin/</a></li>
+<li><strong>CAS WAR 包</strong>：<a href="https://repo1.maven.org/maven2/org/apereo/cas/cas-server-webapp-tomcat/" rel="noopener" target="_blank">https://repo1.maven.org/maven2/org/apereo/cas/cas-server-webapp-tomcat/</a></li>
 </ul>
 <p>简单运行后，成功对接我们的网关。抓包查看返回的数据：</p>
-<p><img src="/img/chunked-03.png" srcset="/img/loading.gif" lazyload alt="chunked-03"></p>
-<p><strong>验证结果</strong>：开源版本返回的数据格式非常正确，结束块为 <code>&quot;0\r\n&quot;</code>。</p>
-<h3 id="3-2、最终结论"><a href="#3-2、最终结论" class="headerlink" title="3.2、最终结论"></a>3.2、最终结论</h3><p>通过对比分析，可以确认：</p>
+<p><img alt="chunked-03" height="387" loading="lazy" src="/img/chunked-03.png" width="639"/></p>
+<p><strong>验证结果</strong>：开源版本返回的数据格式非常正确，结束块为 <code>"0\r\n"</code>。</p>
+<h3 id="3-2、最终结论"><a class="headerlink" href="#3-2、最终结论" title="3.2、最终结论"></a>3.2、最终结论</h3><p>通过对比分析，可以确认：</p>
 <ol>
 <li><strong>开源 CAS 版本</strong>：返回的 Chunked 数据格式正确</li>
-<li><strong>服务商使用的版本</strong>：返回的 Chunked 数据格式有误（结束块为 <code>&quot;0000\r\n&quot;</code> 而非 <code>&quot;0\r\n&quot;</code>）</li>
+<li><strong>服务商使用的版本</strong>：返回的 Chunked 数据格式有误（结束块为 <code>"0000\r\n"</code> 而非 <code>"0\r\n"</code>）</li>
 </ol>
 <p>CAS 是用 Java 实现的，深入分析源码需要一定的研究成本。研究源码后，追踪到了视图层，但未找到具体设置传输编码的位置。后续有时间再深入研究，目前先将问题反馈给服务商处理。</p>
-
-                
-              </div>
-            
-            <hr/>
-            <div>
-              <div class="post-metas my-3">
-  
-  
-    <div class="post-meta">
-      <i class="iconfont icon-tags"></i>
-      
-        <a href="/tags/http/" class="print-no-link">#http</a>
-      
-        <a href="/tags/Transfer-Encoding/" class="print-no-link">#Transfer-Encoding</a>
-      
-        <a href="/tags/chunked/" class="print-no-link">#chunked</a>
-      
-    </div>
-  
 </div>
-
-
-              
-  
-
-  <div class="license-box my-3">
-    <div class="license-title">
-      <div>chunked编码格式引发的问题</div>
-      <div>https://zjfans.github.io/2024/08/13/chunked编码格式引发的问题/</div>
-    </div>
-    <div class="license-meta">
-      
-        <div class="license-meta-item">
-          <div>作者</div>
-          <div>张三疯</div>
-        </div>
-      
-      
-        <div class="license-meta-item license-meta-date">
-          <div>发布于</div>
-          <div>2024年8月13日</div>
-        </div>
-      
-      
-      
-        <div class="license-meta-item">
-          <div>许可协议</div>
-          <div>
-            
-              
-              
-                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
-                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
-                    <i class="iconfont icon-by"></i>
-                  </span>
-                </a>
-              
-            
-          </div>
-        </div>
-      
-    </div>
-    <div class="license-icon iconfont"></div>
-  </div>
-
-
-
-              
-                <div class="post-prevnext my-3">
-                  <article class="post-prev col-6">
-                    
-                    
-                      <a href="/2024/08/17/gcc%E7%BC%96%E8%AF%91%E9%80%89%E9%A1%B9--fcommon/" title="gcc编译选项--fcommon">
-                        <i class="iconfont icon-arrowleft"></i>
-                        <span class="hidden-mobile">gcc编译选项--fcommon</span>
-                        <span class="visible-mobile">上一篇</span>
-                      </a>
-                    
-                  </article>
-                  <article class="post-next col-6">
-                    
-                    
-                      <a href="/2024/08/04/SSO/" title="SSO实践">
-                        <span class="hidden-mobile">SSO实践</span>
-                        <span class="visible-mobile">下一篇</span>
-                        <i class="iconfont icon-arrowright"></i>
-                      </a>
-                    
-                  </article>
-                </div>
-              
-            </div>
-
-            
-  
-  
-    <article id="comments" lazyload>
-      
-    <div id="giscus" class="giscus"></div>
-    <script type="text/javascript">
-      Fluid.utils.loadComments('#giscus', function() {
-        var options = {"repo":"ZJfans/ZJfans.github.io","repo-id":"R_kgDOLYg-XA","category":"Announcements","category-id":"DIC_kwDOLYg-XM4Ceo1C","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"bottom","lang":"zh-CN"};
-        var attributes = {};
-        for (let option in options) {
-          if (!option.startsWith('theme-')) {
-            var key = option.startsWith('data-') ? option : 'data-' + option;
-            attributes[key] = options[option];
-          }
-        }
-        var light = 'light';
-        var dark = 'dark';
-        window.GiscusThemeLight = light;
-        window.GiscusThemeDark = dark;
-        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
-        for (let attribute in attributes) {
-          var value = attributes[attribute];
-          if (value === undefined || value === null || value === '') {
-            delete attributes[attribute];
-          }
-        }
-        var s = document.createElement('script');
-        s.setAttribute('src', 'https://giscus.app/client.js');
-        s.setAttribute('crossorigin', 'anonymous');
-        for (let attribute in attributes) {
-          s.setAttribute(attribute, attributes[attribute]);
-        }
-        var ss = document.getElementsByTagName('script');
-        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
-        e.parentNode.insertBefore(s, e.nextSibling);
-      });
-    </script>
-    <noscript>Please enable JavaScript to view the comments</noscript>
-
-
-    </article>
-  
-
-
-          </article>
-        </div>
-      </div>
-    </div>
-
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-  <aside class="sidebar" style="margin-left: -1rem">
-    <div id="toc">
-  <p class="toc-header">
-    <i class="iconfont icon-list"></i>
-    <span>目录</span>
-  </p>
-  <div class="toc-body" id="toc-body"></div>
-</div>
-
-
-
-  </aside>
-
-
-    </div>
-  </div>
-</div>
-
-
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-
-
-
-
-    
-
-    
-      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
-        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
-      </a>
-    
-
-    
-      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
-     aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header text-center">
-        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
-        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body mx-3">
-        <div class="md-form mb-5">
-          <input type="text" id="local-search-input" class="form-control validate">
-          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
-        </div>
-        <div class="list-group" id="local-search-result"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-    
-
-    
-  </main>
-
-  <footer>
-    <div class="footer-inner">
-  
-    <div class="footer-content">
-       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
-    </div>
-  
-  
-    <div class="statistics">
-  
-  
-
-  
-    
-      <span id="busuanzi_container_site_pv" style="display: none">
-        总访问量 
-        <span id="busuanzi_value_site_pv"></span>
-         次
-      </span>
-    
-    
-      <span id="busuanzi_container_site_uv" style="display: none">
-        总访客数 
-        <span id="busuanzi_value_site_uv"></span>
-         人
-      </span>
-    
-    
-  
-</div>
-
-  
-  
-  
-</div>
-
-  </footer>
-
-  <!-- Scripts -->
-  
-  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
-  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
-
-  <script>
-    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
-    NProgress.start()
-    window.addEventListener('load', function() {
-      NProgress.done();
-    })
-  </script>
-
-
-<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
-<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
-<script  src="/js/events.js" ></script>
-<script  src="/js/plugins.js" ></script>
-
-
-  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
-  <script>
-    (function (window, document) {
-      var typing = Fluid.plugins.typing;
-      var subtitle = document.getElementById('subtitle');
-      if (!subtitle || !typing) {
-        return;
-      }
-      var text = subtitle.getAttribute('data-typed-text');
-      
-        typing(text);
-      
-    })(window, document);
-  </script>
-
-
-
-
-  
-    <script  src="/js/img-lazyload.js" ></script>
-  
-
-
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
-    var toc = jQuery('#toc');
-    if (toc.length === 0 || !window.tocbot) { return; }
-    var boardCtn = jQuery('#board-ctn');
-    var boardTop = boardCtn.offset().top;
-
-    window.tocbot.init(Object.assign({
-      tocSelector     : '#toc-body',
-      contentSelector : '.markdown-body',
-      linkClass       : 'tocbot-link',
-      activeLinkClass : 'tocbot-active-link',
-      listClass       : 'tocbot-list',
-      isCollapsedClass: 'tocbot-is-collapsed',
-      collapsibleClass: 'tocbot-is-collapsible',
-      scrollSmooth    : true,
-      includeTitleTags: true,
-      headingsOffset  : -boardTop,
-    }, CONFIG.toc));
-    if (toc.find('.toc-list-item').length > 0) {
-      toc.css('visibility', 'visible');
-    }
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('tocbot' in window) {
-        tocbot.refresh();
-        var toc = jQuery('#toc');
-        if (toc.length === 0 || !tocbot) {
-          return;
-        }
-        if (toc.find('.toc-list-item').length > 0) {
-          toc.css('visibility', 'visible');
-        }
-      }
-    });
-  });
-</script>
-
-
-  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
-
-  <script>Fluid.plugins.codeWidget();</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
-    window.anchors.options = {
-      placement: CONFIG.anchorjs.placement,
-      visible  : CONFIG.anchorjs.visible
-    };
-    if (CONFIG.anchorjs.icon) {
-      window.anchors.options.icon = CONFIG.anchorjs.icon;
-    }
-    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-    var res = [];
-    for (var item of el) {
-      res.push('.markdown-body > ' + item.trim());
-    }
-    if (CONFIG.anchorjs.placement === 'left') {
-      window.anchors.options.class = 'anchorjs-link-left';
-    }
-    window.anchors.add(res.join(', '));
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('anchors' in window) {
-        anchors.removeAll();
-        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-        var res = [];
-        for (var item of el) {
-          res.push('.markdown-body > ' + item.trim());
-        }
-        if (CONFIG.anchorjs.placement === 'left') {
-          anchors.options.class = 'anchorjs-link-left';
-        }
-        anchors.add(res.join(', '));
-      }
-    });
-  });
-</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
-    Fluid.plugins.fancyBox();
-  });
-</script>
-
-
-  <script>Fluid.plugins.imageCaption();</script>
-
-  <script  src="/js/local-search.js" ></script>
-
-  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
-
-
-
-
-
-<!-- 主题的启动项，将它保持在最底部 -->
-<!-- the boot of the theme, keep it at the bottom -->
-<script  src="/js/boot.js" ></script>
-
-
-  
-
-  <noscript>
-    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
-  </noscript>
-</body>
-</html>
+  <p class="license">作者 <a href="/about/">张三疯</a>　本文采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可协议。</p>
+  <div class="adjacent"><a href="/2024/08/04/SSO/"><small>上一篇</small>SSO实践</a><a href="/2024/08/17/gcc%E7%BC%96%E8%AF%91%E9%80%89%E9%A1%B9--fcommon/"><small>下一篇</small>gcc编译选项--fcommon</a></div>
+  <section id="comments"><h2>评论</h2><div class="giscus"></div></section>
+ </article>
+ <aside><details open><summary>本文目录</summary><a class="h2" href="#1%E3%80%81%E9%97%AE%E9%A2%98%E6%8F%8F%E8%BF%B0">1、问题描述</a><a class="h2" href="#2%E3%80%81%E4%BB%A3%E7%A0%81%E5%88%86%E6%9E%90">2、代码分析</a><a class="h3" href="#2-1%E3%80%81%E9%97%AE%E9%A2%98%E5%AE%9A%E4%BD%8D">2.1、问题定位</a><a class="h3" href="#2-2%E3%80%81Chunked-%E4%BC%A0%E8%BE%93%E7%BC%96%E7%A0%81%E5%8E%9F%E7%90%86">2.2、Chunked 传输编码原理</a><a class="h3" href="#2-3%E3%80%81%E9%97%AE%E9%A2%98%E5%88%86%E6%9E%90">2.3、问题分析</a><a class="h2" href="#3%E3%80%81%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3">3、问题解决</a><a class="h3" href="#3-1%E3%80%81%E6%9C%AC%E5%9C%B0%E9%AA%8C%E8%AF%81">3.1、本地验证</a><a class="h3" href="#3-2%E3%80%81%E6%9C%80%E7%BB%88%E7%BB%93%E8%AE%BA">3.2、最终结论</a></details></aside>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+ <div class="results" aria-live="polite"></div>
+</dialog>
+</body></html>

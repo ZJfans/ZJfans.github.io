@@ -1,323 +1,47 @@
-
-
-<!DOCTYPE html>
-<html lang="zh-CN" data-default-color-scheme=auto>
-
-
-
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
-  <link rel="icon" href="/img/fluid.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  
-  <meta name="theme-color" content="#2f4154">
-  <meta name="author" content="张三疯">
-  <meta name="keywords" content="nginx,openresty,网关,HTTP/HTTPS,Websocket">
-  
-    <meta name="description" content="1、问题现象1.1、性能断崖问题在业务性能测试过程中，发现了一个异常现象：整个压测过程中会出现性能断崖。正常情况下 TPS 维持在 2.8 万左右，但会突然降至 1500 左右，随后立即恢复，但只能恢复到 2.2 万，性能损耗约 20%。 测试架构：  测试环境配置如下： 1234567机器：海光麒麟 v10 SP4 x86性能指标：128 核 CPU，512G 内存Nginx 配置：16 个 w">
-<meta property="og:type" content="article">
-<meta property="og:title" content="nginx的reuseport特性分析">
-<meta property="og:url" content="https://zjfans.github.io/2024/04/12/nginx%E7%9A%84reuseport%E7%89%B9%E6%80%A7%E5%88%86%E6%9E%90/index.html">
-<meta property="og:site_name" content="ZJfans Blog">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nginx的reuseport特性分析 | 张三疯</title>
+<meta name="description" content="1、问题现象1.1、性能断崖问题在业务性能测试过程中，发现了一个异常现象：整个压测过程中会出现性能断崖。正常情况下 TPS 维持在 2.8 万左右，但会突然降至 1500 左右，随后立即恢复，但只能恢复到 2.2 万，性能损耗约 20%。 测试架构：  测试环境配置如下： 1234567机器：海光麒麟 v10 SP4 x86性能指标：128 核 CPU，512G 内存Nginx 配置：16 个 w">
+<meta name="author" content="张三疯">
+<link rel="canonical" href="https://zjfans.github.io/2024/04/12/nginx%E7%9A%84reuseport%E7%89%B9%E6%80%A7%E5%88%86%E6%9E%90/">
+<meta property="og:title" content="nginx的reuseport特性分析 | 张三疯">
 <meta property="og:description" content="1、问题现象1.1、性能断崖问题在业务性能测试过程中，发现了一个异常现象：整个压测过程中会出现性能断崖。正常情况下 TPS 维持在 2.8 万左右，但会突然降至 1500 左右，随后立即恢复，但只能恢复到 2.2 万，性能损耗约 20%。 测试架构：  测试环境配置如下： 1234567机器：海光麒麟 v10 SP4 x86性能指标：128 核 CPU，512G 内存Nginx 配置：16 个 w">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://zjfans.github.io/img/%E7%A7%81%E6%9C%89%E5%8D%8F%E8%AE%AE%E5%8E%8B%E6%B5%8B.jpg">
-<meta property="og:image" content="https://zjfans.github.io/img/nginx%E5%90%84%E4%B8%AA%E8%BF%9B%E7%A8%8B%E8%BF%9E%E6%8E%A5%E6%95%B0%E5%88%86%E5%B8%83%E5%9B%BE.png">
-<meta property="og:image" content="https://zjfans.github.io/img/HTTP%E7%9B%B4%E8%BF%9E.jpg">
-<meta property="og:image" content="https://zjfans.github.io/img/nginx%E5%90%84%E4%B8%AA%E8%BF%9B%E7%A8%8B%E7%BB%91%E5%AE%9A%E5%90%8C%E4%B8%80%E4%B8%AAsocket.png">
-<meta property="og:image" content="https://zjfans.github.io/img/openresty-1.15.8%E5%BC%80%E5%90%AFreuseport.png">
-<meta property="og:image" content="https://zjfans.github.io/img/openresty-1.25.3%E5%BC%80%E5%90%AFreuseport.png">
-<meta property="article:published_time" content="2024-04-12T01:41:09.424Z">
-<meta property="article:modified_time" content="2026-01-07T13:37:53.872Z">
-<meta property="article:author" content="张三疯">
-<meta property="article:tag" content="nginx">
-<meta property="article:tag" content="reuseport">
-<meta property="article:tag" content="linux内核">
-<meta property="article:tag" content="SO_REUSEPORT">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://zjfans.github.io/img/%E7%A7%81%E6%9C%89%E5%8D%8F%E8%AE%AE%E5%8E%8B%E6%B5%8B.jpg">
-  
-  
-    <meta name="referrer" content="no-referrer-when-downgrade">
-  
-  
-  <title>nginx的reuseport特性分析 - ZJfans Blog</title>
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
-
-
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
-
-
-
-<!-- 主题依赖的图标库，不要自行修改 -->
-<!-- Do not modify the link that theme dependent icons -->
-
-<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
-
-
-
-<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
-
-
-<link  rel="stylesheet" href="/css/main.css" />
-
-
-  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
-  
-    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
-  
-
-
-
-
-  <script id="fluid-configs">
-    var Fluid = window.Fluid || {};
-    Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"zjfans.github.io","root":"/","version":"1.9.7","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
-
-    if (CONFIG.web_analytics.follow_dnt) {
-      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
-      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
-    }
-  </script>
-  <script  src="/js/utils.js" ></script>
-  <script  src="/js/color-schema.js" ></script>
-  
-
-  
-
-  
-    <!-- Google tag (gtag.js) -->
-    <script async>
-      if (!Fluid.ctx.dnt) {
-        Fluid.utils.createScript("https://www.googletagmanager.com/gtag/js?id=", function() {
-          window.dataLayer = window.dataLayer || [];
-          function gtag() {
-            dataLayer.push(arguments);
-          }
-          gtag('js', new Date());
-          gtag('config', '');
-        });
-      }
-    </script>
-  
-
-  
-
-  
-
-  
-
-  
-
-
-
-  
-<meta name="generator" content="Hexo 6.3.0"></head>
-
-
-<body>
-  
-
-  <header>
-    
-
-<div class="header-inner" style="height: 70vh;">
-  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
-  <div class="container">
-    <a class="navbar-brand" href="/">
-      <strong>ZJfans Blog</strong>
-    </a>
-
-    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
-            data-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <div class="animated-icon"><span></span><span></span><span></span></div>
-    </button>
-
-    <!-- Collapsible content -->
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav ml-auto text-center">
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/" target="_self">
-                <i class="iconfont icon-home-fill"></i>
-                <span>首页</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/archives/" target="_self">
-                <i class="iconfont icon-archive-fill"></i>
-                <span>归档</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/categories/" target="_self">
-                <i class="iconfont icon-category-fill"></i>
-                <span>分类</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/tags/" target="_self">
-                <i class="iconfont icon-tags-fill"></i>
-                <span>标签</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/about/" target="_self">
-                <i class="iconfont icon-user-fill"></i>
-                <span>关于</span>
-              </a>
-            </li>
-          
-        
-        
-          <li class="nav-item" id="search-btn">
-            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
-              <i class="iconfont icon-search"></i>
-            </a>
-          </li>
-          
-        
-        
-          <li class="nav-item" id="color-toggle-btn">
-            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
-              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
-            </a>
-          </li>
-        
-      </ul>
-    </div>
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zjfans.github.io/2024/04/12/nginx%E7%9A%84reuseport%E7%89%B9%E6%80%A7%E5%88%86%E6%9E%90/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
+<link rel="icon" href="/assets/ink/mark.svg">
+<link rel="stylesheet" href="/css/highlight.css" id="syntax">
+<script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
+<link rel="stylesheet" href="/assets/ink/site.css">
+<script defer src="/assets/ink/site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-head">
+ <div class="wrap bar">
+  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <div class="tools">
+   <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
   </div>
-</nav>
-
-  
-
-<div id="banner" class="banner" parallax=true
-     style="background: url('/img/theodor-lundqvist-WHhbYArwFt8-unsplash.jpg') no-repeat center center; background-size: cover;">
-  <div class="full-bg-img">
-    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
-      <div class="banner-text text-center fade-in-up">
-        <div class="h2">
-          
-            <span id="subtitle" data-typed-text="nginx的reuseport特性分析"></span>
-          
-        </div>
-
-        
-          
-  <div class="mt-3">
-    
-    
-      <span class="post-meta">
-        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
-        <time datetime="2024-04-12 09:41" pubdate>
-          2024年4月12日 上午
-        </time>
-      </span>
-    
-  </div>
-
-  <div class="mt-1">
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-chart"></i>
-        
-          7.2k 字
-        
-      </span>
-    
-
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-clock-fill"></i>
-        
-        
-        
-          60 分钟
-        
-      </span>
-    
-
-    
-    
-  </div>
-
-
-        
-      </div>
-
-      
-    </div>
-  </div>
-</div>
-
-</div>
-
-  </header>
-
-  <main>
-    
-      
-
-<div class="container-fluid nopadding-x">
-  <div class="row nomargin-x">
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-
-    </div>
-
-    <div class="col-lg-8 nopadding-x-md">
-      <div class="container nopadding-x-md" id="board-ctn">
-        <div id="board">
-          <article class="post-content mx-auto">
-            <h1 id="seo-header">nginx的reuseport特性分析</h1>
-            
-            
-              <div class="markdown-body">
-                
-                <h2 id="1、问题现象"><a href="#1、问题现象" class="headerlink" title="1、问题现象"></a>1、问题现象</h2><h3 id="1-1、性能断崖问题"><a href="#1-1、性能断崖问题" class="headerlink" title="1.1、性能断崖问题"></a>1.1、性能断崖问题</h3><p>在业务性能测试过程中，发现了一个异常现象：整个压测过程中会出现性能断崖。正常情况下 TPS 维持在 2.8 万左右，但会突然降至 1500 左右，随后立即恢复，但只能恢复到 2.2 万，性能损耗约 20%。</p>
+ </div>
+</header>
+<main id="main">
+<div class="wrap reading">
+ <article>
+  <a class="back" href="/archives/">全部文章</a>
+  <h1 id="seo-header">nginx的reuseport特性分析</h1>
+  <div class="post-metas"><time datetime="2024-04-12 09:41">2024-04-12</time><a href="/tags/nginx/">#nginx</a><a href="/tags/reuseport/">#reuseport</a><a href="/tags/linux%E5%86%85%E6%A0%B8/">#linux内核</a><a href="/tags/SO-REUSEPORT/">#SO_REUSEPORT</a></div>
+  <div class="markdown-body">
+<h2 id="1、问题现象"><a class="headerlink" href="#1、问题现象" title="1、问题现象"></a>1、问题现象</h2><h3 id="1-1、性能断崖问题"><a class="headerlink" href="#1-1、性能断崖问题" title="1.1、性能断崖问题"></a>1.1、性能断崖问题</h3><p>在业务性能测试过程中，发现了一个异常现象：整个压测过程中会出现性能断崖。正常情况下 TPS 维持在 2.8 万左右，但会突然降至 1500 左右，随后立即恢复，但只能恢复到 2.2 万，性能损耗约 20%。</p>
 <p><strong>测试架构：</strong></p>
-<p><img src="/img/%E7%A7%81%E6%9C%89%E5%8D%8F%E8%AE%AE%E5%8E%8B%E6%B5%8B.jpg" srcset="/img/loading.gif" lazyload alt="私有协议压测"></p>
+<p><img alt="私有协议压测" height="394" loading="lazy" src="/img/%E7%A7%81%E6%9C%89%E5%8D%8F%E8%AE%AE%E5%8E%8B%E6%B5%8B.jpg" width="1186"/></p>
 <p>测试环境配置如下：</p>
-<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs html">机器：海光麒麟 v10 SP4 x86<br><br>性能指标：128 核 CPU，512G 内存<br><br>Nginx 配置：16 个 worker 进程，文件句柄数 40960<br><br>客户端与 Nginx 建立的长连接数：16 个<br></code></pre></td></tr></table></figure>
-
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/></pre></td><td class="code"><pre><code class="hljs html">机器：海光麒麟 v10 SP4 x86<br/><br/>性能指标：128 核 CPU，512G 内存<br/><br/>Nginx 配置：16 个 worker 进程，文件句柄数 40960<br/><br/>客户端与 Nginx 建立的长连接数：16 个<br/></code></pre></td></tr></table></figure>
 <p><strong>问题特征：</strong> 当 Nginx worker 进程数调整为 64，或客户端通道数调整为 64 时，问题不会出现。即 16-64、64-16 配置均正常，但 16-16 配置下 100% 复现断崖问题。</p>
 <p><strong>排查过程：</strong></p>
 <p>由于现场缺少监控，排查过程较为困难，但通过分析确认了以下问题：</p>
@@ -332,7 +56,7 @@
 <p><strong>关键难点：</strong> 由于是私有协议，未启用 <code>access.log</code>，无法获取请求耗时、数量等关键信息。从压力机数据看，64 个进程和 16 个进程的平均时延无明显差异。流量数据是通过开启 debug 日志并手动统计日志条数获得的。因此开始使用 <code>tcpdump</code> 抓包分析，单个抓包文件达到 21GB。</p>
 <p><strong>问题解决：</strong> 第二天分析抓包数据前，发现是信创系统，检查 Nginx 版本后发现版本不适配。更换适配版本后，16-16 配置下断崖问题消失，TPS 提升至 3.2 万（提升 4000），达到数据库分区瓶颈。断崖问题已解决，但操作系统不适配导致断崖的根因<strong>待进一步分析</strong>。</p>
 <p><strong>新发现的问题：</strong> 压测过程中，Nginx 各进程压力不均衡，进程压力呈递减状态。</p>
-<h3 id="1-2、Worker-进程连接数不均衡"><a href="#1-2、Worker-进程连接数不均衡" class="headerlink" title="1.2、Worker 进程连接数不均衡"></a>1.2、Worker 进程连接数不均衡</h3><p>我们有两种私有协议，可理解为 <code>TCP + 自定义数据格式</code> 和 <code>TCP + JSON</code>。这类协议的客户端和服务端会建立长连接（通常称为通道），后续请求均通过该通道传输。</p>
+<h3 id="1-2、Worker-进程连接数不均衡"><a class="headerlink" href="#1-2、Worker-进程连接数不均衡" title="1.2、Worker 进程连接数不均衡"></a>1.2、Worker 进程连接数不均衡</h3><p>我们有两种私有协议，可理解为 <code>TCP + 自定义数据格式</code> 和 <code>TCP + JSON</code>。这类协议的客户端和服务端会建立长连接（通常称为通道），后续请求均通过该通道传输。</p>
 <p><strong>复现测试：</strong> 为更直观地复现问题，将 Nginx 配置为 64 个 worker 进程，应用与 Nginx 建立 64 条连接。使用 <code>netstat</code> 命令统计连接数，结果如下：</p>
 <ul>
 <li>Nginx 共有 64 条连接</li>
@@ -346,15 +70,14 @@
 </ul>
 </li>
 </ul>
-<p><img src="/img/nginx%E5%90%84%E4%B8%AA%E8%BF%9B%E7%A8%8B%E8%BF%9E%E6%8E%A5%E6%95%B0%E5%88%86%E5%B8%83%E5%9B%BE.png" srcset="/img/loading.gif" lazyload alt="nginx各个进程连接数分布图"></p>
+<p><img alt="nginx各个进程连接数分布图" height="288" loading="lazy" src="/img/nginx%E5%90%84%E4%B8%AA%E8%BF%9B%E7%A8%8B%E8%BF%9E%E6%8E%A5%E6%95%B0%E5%88%86%E5%B8%83%E5%9B%BE.png" width="480"/></p>
 <p><strong>压力分布特征：</strong> 压测过程中，共有 39 个 Nginx 进程有压力，且压力大小与进程连接数成正比。例如，一个进程拥有 4 条连接，另一个进程拥有 1 条连接，压力比约为 4:1。现场反馈的”递减”现象正是此现象。<strong>那么为什么连接数会不一致？</strong></p>
-<h3 id="1-3、HTTP-协议下的不均衡现象"><a href="#1-3、HTTP-协议下的不均衡现象" class="headerlink" title="1.3、HTTP 协议下的不均衡现象"></a>1.3、HTTP 协议下的不均衡现象</h3><p>既然私有协议存在连接数不均衡问题，接下来测试 HTTP 协议。直接使用 HTTP 协议连接 Nginx，配置更新如下：</p>
-<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs html">128 个 worker 进程<br><br>keepalive_request 默认值为 100<br><br>后端服务增加到 3 个节点<br><br>数据库增加到 3 个分区<br></code></pre></td></tr></table></figure>
-
+<h3 id="1-3、HTTP-协议下的不均衡现象"><a class="headerlink" href="#1-3、HTTP-协议下的不均衡现象" title="1.3、HTTP 协议下的不均衡现象"></a>1.3、HTTP 协议下的不均衡现象</h3><p>既然私有协议存在连接数不均衡问题，接下来测试 HTTP 协议。直接使用 HTTP 协议连接 Nginx，配置更新如下：</p>
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/></pre></td><td class="code"><pre><code class="hljs html">128 个 worker 进程<br/><br/>keepalive_request 默认值为 100<br/><br/>后端服务增加到 3 个节点<br/><br/>数据库增加到 3 个分区<br/></code></pre></td></tr></table></figure>
 <p><strong>测试架构：</strong></p>
-<p><img src="/img/HTTP%E7%9B%B4%E8%BF%9E.jpg" srcset="/img/loading.gif" lazyload alt="HTTP直连"></p>
+<p><img alt="HTTP直连" height="394" loading="lazy" src="/img/HTTP%E7%9B%B4%E8%BF%9E.jpg" width="1051"/></p>
 <p><strong>测试结果：</strong> Nginx 压力依旧不均衡，仅有十几个进程有压力，CPU 使用率维持在 60%~90%。此时 TPS 已达到 8 万+，瓶颈在数据库。<strong>因此需要深入研究 Nginx 建立连接的机制。</strong></p>
-<h2 id="2、基础知识"><a href="#2、基础知识" class="headerlink" title="2、基础知识"></a>2、基础知识</h2><h3 id="2-1、epoll-基础"><a href="#2-1、epoll-基础" class="headerlink" title="2.1、epoll 基础"></a>2.1、epoll 基础</h3><p>epoll 是 Linux 内核提供的高效 I&#x2F;O 事件通知机制。典型的 epoll 使用流程如下（参考示例：<a target="_blank" rel="noopener" href="https://github.com/ZJfans/EpollET-Server/blob/master/epollET.c%EF%BC%89%EF%BC%9A">https://github.com/ZJfans/EpollET-Server/blob/master/epollET.c）：</a></p>
+<h2 id="2、基础知识"><a class="headerlink" href="#2、基础知识" title="2、基础知识"></a>2、基础知识</h2><h3 id="2-1、epoll-基础"><a class="headerlink" href="#2-1、epoll-基础" title="2.1、epoll 基础"></a>2.1、epoll 基础</h3><p>epoll 是 Linux 内核提供的高效 I/O 事件通知机制。典型的 epoll 使用流程如下（参考示例：<a href="https://github.com/ZJfans/EpollET-Server/blob/master/epollET.c%EF%BC%89%EF%BC%9A" rel="noopener" target="_blank">https://github.com/ZJfans/EpollET-Server/blob/master/epollET.c）：</a></p>
 <ol>
 <li><strong>初始化监听套接字</strong>：创建并绑定监听套接字</li>
 <li><strong>创建 epoll 实例</strong>：调用 <code>epoll_create</code> 创建 epoll 文件描述符</li>
@@ -366,7 +89,7 @@
 </ul>
 </li>
 </ol>
-<h3 id="2-2、Nginx-工作模式（与-muduo-对比）"><a href="#2-2、Nginx-工作模式（与-muduo-对比）" class="headerlink" title="2.2、Nginx 工作模式（与 muduo 对比）"></a>2.2、Nginx 工作模式（与 muduo 对比）</h3><p><strong>Nginx 多进程模式：</strong></p>
+<h3 id="2-2、Nginx-工作模式（与-muduo-对比）"><a class="headerlink" href="#2-2、Nginx-工作模式（与-muduo-对比）" title="2.2、Nginx 工作模式（与 muduo 对比）"></a>2.2、Nginx 工作模式（与 muduo 对比）</h3><p><strong>Nginx 多进程模式：</strong></p>
 <ul>
 <li>Nginx 采用多进程架构</li>
 <li>初始化时，Master 进程监听端口</li>
@@ -380,8 +103,8 @@
 <li>建立连接后，将连接分配给 Worker 线程</li>
 <li>后续的读写事件均由 Worker 线程处理</li>
 </ul>
-<p><img src="/img/nginx%E5%90%84%E4%B8%AA%E8%BF%9B%E7%A8%8B%E7%BB%91%E5%AE%9A%E5%90%8C%E4%B8%80%E4%B8%AAsocket.png" srcset="/img/loading.gif" lazyload alt="nginx各个进程绑定同一个socket"></p>
-<h2 id="3、SO-REUSEPORT-与惊群效应"><a href="#3、SO-REUSEPORT-与惊群效应" class="headerlink" title="3、SO_REUSEPORT 与惊群效应"></a>3、SO_REUSEPORT 与惊群效应</h2><h3 id="3-1、惊群效应（Thundering-Herd）"><a href="#3-1、惊群效应（Thundering-Herd）" class="headerlink" title="3.1、惊群效应（Thundering Herd）"></a>3.1、惊群效应（Thundering Herd）</h3><p><strong>惊群效应</strong>是多进程或多线程系统在等待同一事件时可能遇到的问题。在网络编程中，尤其是在使用 epoll 进行 I&#x2F;O 多路复用时，惊群效应可能导致性能问题。</p>
+<p><img alt="nginx各个进程绑定同一个socket" height="165" loading="lazy" src="/img/nginx%E5%90%84%E4%B8%AA%E8%BF%9B%E7%A8%8B%E7%BB%91%E5%AE%9A%E5%90%8C%E4%B8%80%E4%B8%AAsocket.png" width="880"/></p>
+<h2 id="3、SO-REUSEPORT-与惊群效应"><a class="headerlink" href="#3、SO-REUSEPORT-与惊群效应" title="3、SO_REUSEPORT 与惊群效应"></a>3、SO_REUSEPORT 与惊群效应</h2><h3 id="3-1、惊群效应（Thundering-Herd）"><a class="headerlink" href="#3-1、惊群效应（Thundering-Herd）" title="3.1、惊群效应（Thundering Herd）"></a>3.1、惊群效应（Thundering Herd）</h3><p><strong>惊群效应</strong>是多进程或多线程系统在等待同一事件时可能遇到的问题。在网络编程中，尤其是在使用 epoll 进行 I/O 多路复用时，惊群效应可能导致性能问题。</p>
 <p><strong>产生原因：</strong></p>
 <p>当多个进程同时等待新的网络连接请求时，如果事件发生（例如新连接到达），所有等待的进程都会被唤醒。但最终只有一个进程能够处理该事件（通过 <code>accept</code> 系统调用接受连接），其他进程在尝试处理事件失败后会重新进入等待状态。这个过程会导致大量的上下文切换和 CPU 资源浪费。</p>
 <p><strong>Nginx 的解决方案：</strong></p>
@@ -413,7 +136,7 @@
 </ul>
 </li>
 </ol>
-<h3 id="3-2、SO-REUSEPORT-原理"><a href="#3-2、SO-REUSEPORT-原理" class="headerlink" title="3.2、SO_REUSEPORT 原理"></a>3.2、SO_REUSEPORT 原理</h3><p><code>SO_REUSEPORT</code> 是 Linux 内核级别的套接字选项，允许多个套接字（通常是监听套接字）绑定到相同的网络地址和端口上。该特性在 Linux 3.9 版本中引入，主要用于解决多进程或多线程环境中的惊群效应问题。</p>
+<h3 id="3-2、SO-REUSEPORT-原理"><a class="headerlink" href="#3-2、SO-REUSEPORT-原理" title="3.2、SO_REUSEPORT 原理"></a>3.2、SO_REUSEPORT 原理</h3><p><code>SO_REUSEPORT</code> 是 Linux 内核级别的套接字选项，允许多个套接字（通常是监听套接字）绑定到相同的网络地址和端口上。该特性在 Linux 3.9 版本中引入，主要用于解决多进程或多线程环境中的惊群效应问题。</p>
 <p><strong>传统端口绑定的限制：</strong></p>
 <p>在 <code>SO_REUSEPORT</code> 出现之前，根据 POSIX 标准，一个网络端口在同一时间内只能被一个套接字绑定。如果有多个进程想要监听同一个端口，必须使用同步机制（如互斥锁）来协调对端口的访问，这可能导致性能问题和复杂的编程模型。</p>
 <p><strong>SO_REUSEPORT 的突破：</strong></p>
@@ -445,13 +168,10 @@
 </ul>
 </li>
 </ol>
-<h3 id="3-3、负载均衡算法概述"><a href="#3-3、负载均衡算法概述" class="headerlink" title="3.3、负载均衡算法概述"></a>3.3、负载均衡算法概述</h3><p>内核从监听哈希表中查找匹配的套接字时，关键函数是 <code>compute_score</code>，它为每个 socket 计算一个权重值（得分）。这类似于 Nginx 的轮询算法，根据算法得出同一个 upstream 下每个 server 的权重，将请求分配给权重最大的 server。</p>
+<h3 id="3-3、负载均衡算法概述"><a class="headerlink" href="#3-3、负载均衡算法概述" title="3.3、负载均衡算法概述"></a>3.3、负载均衡算法概述</h3><p>内核从监听哈希表中查找匹配的套接字时，关键函数是 <code>compute_score</code>，它为每个 socket 计算一个权重值（得分）。这类似于 Nginx 的轮询算法，根据算法得出同一个 upstream 下每个 server 的权重，将请求分配给权重最大的 server。</p>
 <p><strong>重要说明：</strong> 当开启 <code>SO_REUSEPORT</code> 后，内核会直接调用 <code>inet_lookup_reuseport</code>，该函数直接选择 socket，选择到即返回。具体分析见第 4 节。</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">static</span> <span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">inet_lhash2_lookup</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> net *net,</span><br><span class="hljs-params">				<span class="hljs-keyword">struct</span> inet_listen_hashbucket *ilb2,</span><br><span class="hljs-params">				<span class="hljs-keyword">struct</span> sk_buff *skb, <span class="hljs-type">int</span> doff,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> __be32 saddr, __be16 sport,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> __be32 daddr, <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">int</span> dif, <span class="hljs-type">const</span> <span class="hljs-type">int</span> sdif)</span><br>&#123;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk</span>, *<span class="hljs-title">result</span> =</span> <span class="hljs-literal">NULL</span>;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">hlist_nulls_node</span> *<span class="hljs-title">node</span>;</span><br>	<span class="hljs-type">int</span> score, hiscore = <span class="hljs-number">0</span>;<br><br>	sk_nulls_for_each_rcu(sk, node, &amp;ilb2-&gt;nulls_head) &#123;<br>		score = compute_score(sk, net, hnum, daddr, dif, sdif);<br>		<span class="hljs-keyword">if</span> (score &gt; hiscore) &#123;<br>			result = inet_lookup_reuseport(net, sk, skb, doff,<br>						       saddr, sport, daddr, hnum, inet_ehashfn);<br>			<span class="hljs-keyword">if</span> (result)<br>				<span class="hljs-keyword">return</span> result;<br><br>			result = sk;<br>			hiscore = score;<br>		&#125;<br>	&#125;<br><br>	<span class="hljs-keyword">return</span> result;<br>&#125;<br></code></pre></td></tr></table></figure>
-
-
-
-<h3 id="3-4、Nginx-版本差异导致的异常现象"><a href="#3-4、Nginx-版本差异导致的异常现象" class="headerlink" title="3.4、Nginx 版本差异导致的异常现象"></a>3.4、Nginx 版本差异导致的异常现象</h3><p><strong>问题发现：</strong> 如果 Nginx 有 4 个进程监听同一端口，为什么连接分配会不均匀？使用自定义 Nginx 进行测试：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">static</span> <span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">inet_lhash2_lookup</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> net *net,</span><br/><span class="hljs-params">				<span class="hljs-keyword">struct</span> inet_listen_hashbucket *ilb2,</span><br/><span class="hljs-params">				<span class="hljs-keyword">struct</span> sk_buff *skb, <span class="hljs-type">int</span> doff,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> __be32 saddr, __be16 sport,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> __be32 daddr, <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">int</span> dif, <span class="hljs-type">const</span> <span class="hljs-type">int</span> sdif)</span><br/>{<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk</span>, *<span class="hljs-title">result</span> =</span> <span class="hljs-literal">NULL</span>;<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">hlist_nulls_node</span> *<span class="hljs-title">node</span>;</span><br/>	<span class="hljs-type">int</span> score, hiscore = <span class="hljs-number">0</span>;<br/><br/>	sk_nulls_for_each_rcu(sk, node, &amp;ilb2-&gt;nulls_head) {<br/>		score = compute_score(sk, net, hnum, daddr, dif, sdif);<br/>		<span class="hljs-keyword">if</span> (score &gt; hiscore) {<br/>			result = inet_lookup_reuseport(net, sk, skb, doff,<br/>						       saddr, sport, daddr, hnum, inet_ehashfn);<br/>			<span class="hljs-keyword">if</span> (result)<br/>				<span class="hljs-keyword">return</span> result;<br/><br/>			result = sk;<br/>			hiscore = score;<br/>		}<br/>	}<br/><br/>	<span class="hljs-keyword">return</span> result;<br/>}<br/></code></pre></td></tr></table></figure>
+<h3 id="3-4、Nginx-版本差异导致的异常现象"><a class="headerlink" href="#3-4、Nginx-版本差异导致的异常现象" title="3.4、Nginx 版本差异导致的异常现象"></a>3.4、Nginx 版本差异导致的异常现象</h3><p><strong>问题发现：</strong> 如果 Nginx 有 4 个进程监听同一端口，为什么连接分配会不均匀？使用自定义 Nginx 进行测试：</p>
 <ul>
 <li><strong>不开启 reuseport</strong>：多个进程共享一个 socket</li>
 <li><strong>开启 reuseport</strong>：4 个进程，每个进程都监听了 4 个 socket？</li>
@@ -465,14 +185,14 @@
 <li>更换为 4.19 内核，现象依然存在</li>
 <li><strong>结论：</strong> 不是 Linux 内核版本问题</li>
 </ul>
-<p><img src="/img/openresty-1.15.8%E5%BC%80%E5%90%AFreuseport.png" srcset="/img/loading.gif" lazyload alt="openresty-1.15.8开启reuseport"></p>
+<p><img alt="openresty-1.15.8开启reuseport" height="506" loading="lazy" src="/img/openresty-1.15.8%E5%BC%80%E5%90%AFreuseport.png" width="836"/></p>
 </li>
 <li><p><strong>Nginx 版本问题？</strong></p>
 <ul>
 <li>测试版本：OpenResty 1.15.8（对应 Nginx 1.15.8）</li>
 <li>升级到 OpenResty 1.25.3，重新编译启动后，Worker 进程行为符合预期</li>
 </ul>
-<p><img src="/img/openresty-1.25.3%E5%BC%80%E5%90%AFreuseport.png" srcset="/img/loading.gif" lazyload alt="openresty-1.25.3开启reuseport"></p>
+<p><img alt="openresty-1.25.3开启reuseport" height="237" loading="lazy" src="/img/openresty-1.25.3%E5%BC%80%E5%90%AFreuseport.png" width="921"/></p>
 </li>
 </ol>
 <p><strong>代码对比分析：</strong></p>
@@ -480,11 +200,9 @@
 <p><strong>重要说明：</strong> <code>lsof -i</code> 显示的结果仅表示绑定关系。Nginx 1.15.8 版本的进程虽然绑定了多个 socket，但并未监听每一个，即没有将每个 socket 添加到 epoll 中。</p>
 <p><strong>代码对比：</strong></p>
 <p><strong>Nginx 1.15.8 版本：</strong></p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-meta">#<span class="hljs-keyword">if</span> (NGX_HAVE_REUSEPORT)</span><br>        <span class="hljs-keyword">if</span> (ls[i].reuseport &amp;&amp; ls[i].worker != ngx_worker) &#123;<br>            <span class="hljs-keyword">continue</span>;  <span class="hljs-comment">// 仅跳过，不关闭 socket</span><br>        &#125;<br><span class="hljs-meta">#<span class="hljs-keyword">endif</span></span><br></code></pre></td></tr></table></figure>
-
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-meta">#<span class="hljs-keyword">if</span> (NGX_HAVE_REUSEPORT)</span><br/>        <span class="hljs-keyword">if</span> (ls[i].reuseport &amp;&amp; ls[i].worker != ngx_worker) {<br/>            <span class="hljs-keyword">continue</span>;  <span class="hljs-comment">// 仅跳过，不关闭 socket</span><br/>        }<br/><span class="hljs-meta">#<span class="hljs-keyword">endif</span></span><br/></code></pre></td></tr></table></figure>
 <p><strong>Nginx 1.25.3 版本：</strong></p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-meta">#<span class="hljs-keyword">if</span> (NGX_HAVE_REUSEPORT)</span><br>        <span class="hljs-keyword">if</span> (ls[i].reuseport &amp;&amp; ls[i].worker != ngx_worker) &#123;<br>            ngx_log_debug2(NGX_LOG_DEBUG_CORE, cycle-&gt;<span class="hljs-built_in">log</span>, <span class="hljs-number">0</span>,<br>                           <span class="hljs-string">&quot;closing unused fd:%d listening on %V&quot;</span>,<br>                           ls[i].fd, &amp;ls[i].addr_text);<br><br>            <span class="hljs-keyword">if</span> (ngx_close_socket(ls[i].fd) == <span class="hljs-number">-1</span>) &#123;<br>                ngx_log_error(NGX_LOG_EMERG, cycle-&gt;<span class="hljs-built_in">log</span>, ngx_socket_errno,<br>                              ngx_close_socket_n <span class="hljs-string">&quot; %V failed&quot;</span>,<br>                              &amp;ls[i].addr_text);<br>            &#125;<br><br>            ls[i].fd = (<span class="hljs-type">ngx_socket_t</span>) <span class="hljs-number">-1</span>;  <span class="hljs-comment">// 关闭多余的 socket</span><br><br>            <span class="hljs-keyword">continue</span>;<br>        &#125;<br><span class="hljs-meta">#<span class="hljs-keyword">endif</span></span><br></code></pre></td></tr></table></figure>
-
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-meta">#<span class="hljs-keyword">if</span> (NGX_HAVE_REUSEPORT)</span><br/>        <span class="hljs-keyword">if</span> (ls[i].reuseport &amp;&amp; ls[i].worker != ngx_worker) {<br/>            ngx_log_debug2(NGX_LOG_DEBUG_CORE, cycle-&gt;<span class="hljs-built_in">log</span>, <span class="hljs-number">0</span>,<br/>                           <span class="hljs-string">"closing unused fd:%d listening on %V"</span>,<br/>                           ls[i].fd, &amp;ls[i].addr_text);<br/><br/>            <span class="hljs-keyword">if</span> (ngx_close_socket(ls[i].fd) == <span class="hljs-number">-1</span>) {<br/>                ngx_log_error(NGX_LOG_EMERG, cycle-&gt;<span class="hljs-built_in">log</span>, ngx_socket_errno,<br/>                              ngx_close_socket_n <span class="hljs-string">" %V failed"</span>,<br/>                              &amp;ls[i].addr_text);<br/>            }<br/><br/>            ls[i].fd = (<span class="hljs-type">ngx_socket_t</span>) <span class="hljs-number">-1</span>;  <span class="hljs-comment">// 关闭多余的 socket</span><br/><br/>            <span class="hljs-keyword">continue</span>;<br/>        }<br/><span class="hljs-meta">#<span class="hljs-keyword">endif</span></span><br/></code></pre></td></tr></table></figure>
 <p><strong>关于 Master 进程绑定多个 socket 的问题：</strong></p>
 <p><strong>问题：</strong> Master 进程为什么也绑定了 4 个 socket？<code>accept</code> 事件到来时，Master 进程也会触发吗？</p>
 <p><strong>答案：</strong> 无需担心。Master 进程不会将这些 socket 添加到 epoll 中，因此永远不会触发 <code>accept</code> 事件。</p>
@@ -495,14 +213,12 @@
 <li>停止时需要关闭 socket，Master 进程需要知道当前打开的句柄数</li>
 </ul>
 <p><strong>此问题有待进一步分析。</strong></p>
-<h2 id="4、Linux-内核源码分析"><a href="#4、Linux-内核源码分析" class="headerlink" title="4、Linux 内核源码分析"></a>4、Linux 内核源码分析</h2><p>本节分析 Linux 内核如何实现 <code>SO_REUSEPORT</code>。该特性在 Linux 内核 3.9 版本中引入。本文基于两个版本的内核代码进行分析：广泛使用的 4.19 版本和最新的 6.8 版本。</p>
+<h2 id="4、Linux-内核源码分析"><a class="headerlink" href="#4、Linux-内核源码分析" title="4、Linux 内核源码分析"></a>4、Linux 内核源码分析</h2><p>本节分析 Linux 内核如何实现 <code>SO_REUSEPORT</code>。该特性在 Linux 内核 3.9 版本中引入。本文基于两个版本的内核代码进行分析：广泛使用的 4.19 版本和最新的 6.8 版本。</p>
 <p><strong>说明：</strong> 6.8 版本的代码结构更清晰直观，以下注释基于该版本。</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/*</span><br><span class="hljs-comment"> * 在特定的网络环境中，查找监听哈希桶中与给定条件匹配的套接字。</span><br><span class="hljs-comment"> * 此函数在持有RCU读锁时被调用，不会增加套接字的引用计数。</span><br><span class="hljs-comment"> *</span><br><span class="hljs-comment"> * 参数:</span><br><span class="hljs-comment"> *  - net: 网络环境上下文。</span><br><span class="hljs-comment"> *  - ilb2: 指向当前监听哈希桶的指针。</span><br><span class="hljs-comment"> *  - skb: 数据包缓冲区，可用于查找过程中的某些计算。</span><br><span class="hljs-comment"> *  - doff: 数据包中头部的偏移量。</span><br><span class="hljs-comment"> *  - saddr: 源IP地址。</span><br><span class="hljs-comment"> *  - sport: 源端口号。</span><br><span class="hljs-comment"> *  - daddr: 目标IP地址。</span><br><span class="hljs-comment"> *  - hnum: 目标端口号。</span><br><span class="hljs-comment"> *  - dif: 发送接口索引。</span><br><span class="hljs-comment"> *  - sdif: 源发送接口索引。</span><br><span class="hljs-comment"> *</span><br><span class="hljs-comment"> * 返回值:</span><br><span class="hljs-comment"> *  - 查找到的套接字指针，如果没有找到匹配的套接字则返回NULL。</span><br><span class="hljs-comment"> */</span><br><span class="hljs-type">static</span> <span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">inet_lhash2_lookup</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> net *net,</span><br><span class="hljs-params">				<span class="hljs-keyword">struct</span> inet_listen_hashbucket *ilb2,</span><br><span class="hljs-params">				<span class="hljs-keyword">struct</span> sk_buff *skb, <span class="hljs-type">int</span> doff,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> __be32 saddr, __be16 sport,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> __be32 daddr, <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">int</span> dif, <span class="hljs-type">const</span> <span class="hljs-type">int</span> sdif)</span><br>&#123;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk</span>, *<span class="hljs-title">result</span> =</span> <span class="hljs-literal">NULL</span>;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">hlist_nulls_node</span> *<span class="hljs-title">node</span>;</span><br>	<span class="hljs-type">int</span> score, hiscore = <span class="hljs-number">0</span>;<br><br>	<span class="hljs-comment">// 遍历哈希桶中的所有套接字，计算每个套接字与目标匹配的得分</span><br>	sk_nulls_for_each_rcu(sk, node, &amp;ilb2-&gt;nulls_head) &#123;<br>		score = compute_score(sk, net, hnum, daddr, dif, sdif);<br>		<span class="hljs-keyword">if</span> (score &gt; hiscore) &#123;<br>			<span class="hljs-comment">// 尝试使用ReusePort特性更新结果套接字，如果成功则直接返回</span><br>			result = inet_lookup_reuseport(net, sk, skb, doff,<br>						       saddr, sport, daddr, hnum, inet_ehashfn);<br>			<span class="hljs-keyword">if</span> (result)<br>				<span class="hljs-keyword">return</span> result;<br><br>			<span class="hljs-comment">// 更新最高得分及对应的套接字</span><br>			result = sk;<br>			hiscore = score;<br>		&#125;<br>	&#125;<br><br>	<span class="hljs-keyword">return</span> result;<br>&#125;<br></code></pre></td></tr></table></figure>
-
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/><span class="line">27</span><br/><span class="line">28</span><br/><span class="line">29</span><br/><span class="line">30</span><br/><span class="line">31</span><br/><span class="line">32</span><br/><span class="line">33</span><br/><span class="line">34</span><br/><span class="line">35</span><br/><span class="line">36</span><br/><span class="line">37</span><br/><span class="line">38</span><br/><span class="line">39</span><br/><span class="line">40</span><br/><span class="line">41</span><br/><span class="line">42</span><br/><span class="line">43</span><br/><span class="line">44</span><br/><span class="line">45</span><br/><span class="line">46</span><br/><span class="line">47</span><br/><span class="line">48</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/*</span><br/><span class="hljs-comment"> * 在特定的网络环境中，查找监听哈希桶中与给定条件匹配的套接字。</span><br/><span class="hljs-comment"> * 此函数在持有RCU读锁时被调用，不会增加套接字的引用计数。</span><br/><span class="hljs-comment"> *</span><br/><span class="hljs-comment"> * 参数:</span><br/><span class="hljs-comment"> *  - net: 网络环境上下文。</span><br/><span class="hljs-comment"> *  - ilb2: 指向当前监听哈希桶的指针。</span><br/><span class="hljs-comment"> *  - skb: 数据包缓冲区，可用于查找过程中的某些计算。</span><br/><span class="hljs-comment"> *  - doff: 数据包中头部的偏移量。</span><br/><span class="hljs-comment"> *  - saddr: 源IP地址。</span><br/><span class="hljs-comment"> *  - sport: 源端口号。</span><br/><span class="hljs-comment"> *  - daddr: 目标IP地址。</span><br/><span class="hljs-comment"> *  - hnum: 目标端口号。</span><br/><span class="hljs-comment"> *  - dif: 发送接口索引。</span><br/><span class="hljs-comment"> *  - sdif: 源发送接口索引。</span><br/><span class="hljs-comment"> *</span><br/><span class="hljs-comment"> * 返回值:</span><br/><span class="hljs-comment"> *  - 查找到的套接字指针，如果没有找到匹配的套接字则返回NULL。</span><br/><span class="hljs-comment"> */</span><br/><span class="hljs-type">static</span> <span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">inet_lhash2_lookup</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> net *net,</span><br/><span class="hljs-params">				<span class="hljs-keyword">struct</span> inet_listen_hashbucket *ilb2,</span><br/><span class="hljs-params">				<span class="hljs-keyword">struct</span> sk_buff *skb, <span class="hljs-type">int</span> doff,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> __be32 saddr, __be16 sport,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> __be32 daddr, <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">int</span> dif, <span class="hljs-type">const</span> <span class="hljs-type">int</span> sdif)</span><br/>{<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk</span>, *<span class="hljs-title">result</span> =</span> <span class="hljs-literal">NULL</span>;<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">hlist_nulls_node</span> *<span class="hljs-title">node</span>;</span><br/>	<span class="hljs-type">int</span> score, hiscore = <span class="hljs-number">0</span>;<br/><br/>	<span class="hljs-comment">// 遍历哈希桶中的所有套接字，计算每个套接字与目标匹配的得分</span><br/>	sk_nulls_for_each_rcu(sk, node, &amp;ilb2-&gt;nulls_head) {<br/>		score = compute_score(sk, net, hnum, daddr, dif, sdif);<br/>		<span class="hljs-keyword">if</span> (score &gt; hiscore) {<br/>			<span class="hljs-comment">// 尝试使用ReusePort特性更新结果套接字，如果成功则直接返回</span><br/>			result = inet_lookup_reuseport(net, sk, skb, doff,<br/>						       saddr, sport, daddr, hnum, inet_ehashfn);<br/>			<span class="hljs-keyword">if</span> (result)<br/>				<span class="hljs-keyword">return</span> result;<br/><br/>			<span class="hljs-comment">// 更新最高得分及对应的套接字</span><br/>			result = sk;<br/>			hiscore = score;<br/>		}<br/>	}<br/><br/>	<span class="hljs-keyword">return</span> result;<br/>}<br/></code></pre></td></tr></table></figure>
 <p>那么重点是2个地方</p>
-<h3 id="4-1、compute-score"><a href="#4-1、compute-score" class="headerlink" title="4.1、compute_score"></a>4.1、compute_score</h3><h4 id="4-1-1、compute-score-函数"><a href="#4-1-1、compute-score-函数" class="headerlink" title="4.1.1、compute_score 函数"></a>4.1.1、compute_score 函数</h4><p><code>compute_score</code> 函数类似于 Nginx 的轮询算法，为每个 socket 计算权重（得分），根据权重&#x2F;分数进行事件分发。</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br><span class="hljs-comment"> * 计算套接字的得分</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * 本函数用于根据给定的网络套接字、网络、目的网络地址、差异接口和源差异接口信息，计算套接字的得分。</span><br><span class="hljs-comment"> * 得分根据套接字的网络匹配、端口号匹配、IPv4/IPv6类型、绑定的设备接口和接收到的数据包的CPU等条件计算。</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * @param sk 指向当前套接字的指针。</span><br><span class="hljs-comment"> * @param net 指向当前网络的指针。</span><br><span class="hljs-comment"> * @param hnum 当前套接字的端口号。</span><br><span class="hljs-comment"> * @param daddr 目的网络地址。</span><br><span class="hljs-comment"> * @param dif 当前套接字绑定的差异接口索引。</span><br><span class="hljs-comment"> * @param sdif 源差异接口索引。</span><br><span class="hljs-comment"> * @return 返回套接字的得分，匹配不成功返回-1。</span><br><span class="hljs-comment"> */</span><br><span class="hljs-type">static</span> <span class="hljs-keyword">inline</span> <span class="hljs-type">int</span> <span class="hljs-title function_">compute_score</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock *sk, <span class="hljs-keyword">struct</span> net *net,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum, <span class="hljs-type">const</span> __be32 daddr,</span><br><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">int</span> dif, <span class="hljs-type">const</span> <span class="hljs-type">int</span> sdif)</span><br>&#123;<br>	<span class="hljs-type">int</span> score = <span class="hljs-number">-1</span>; <span class="hljs-comment">// 初始化得分为-1分</span><br><br>	<span class="hljs-comment">// 检查套接字所属的网络是否与指定的网络相同，端口号是否匹配，并且套接字不是IPv6 only类型</span><br>	<span class="hljs-keyword">if</span> (net_eq(sock_net(sk), net) &amp;&amp; sk-&gt;sk_num == hnum &amp;&amp;<br>			!ipv6_only_sock(sk)) &#123;<br>		<span class="hljs-comment">// 检查套接字的接收地址是否与目的地址不同</span><br>		<span class="hljs-keyword">if</span> (sk-&gt;sk_rcv_saddr != daddr)<br>			<span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>; <span class="hljs-comment">// 如果不同，直接返回-1</span><br><br>		<span class="hljs-comment">// 检查套接字是否绑定到指定的设备接口，并且设备接口是否匹配差异接口</span><br>		<span class="hljs-keyword">if</span> (!inet_sk_bound_dev_eq(net, sk-&gt;sk_bound_dev_if, dif, sdif))<br>			<span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>; <span class="hljs-comment">// 如果不匹配，返回-1</span><br><br>		<span class="hljs-comment">// 根据套接字是否绑定了设备接口，给予1分或2分的奖励</span><br>		score =  sk-&gt;sk_bound_dev_if ? <span class="hljs-number">2</span> : <span class="hljs-number">1</span>;<br><br>		<span class="hljs-comment">// 如果套接字是IPv4类型，额外加1分</span><br>		<span class="hljs-keyword">if</span> (sk-&gt;sk_family == PF_INET)<br>			score++;<br>		<span class="hljs-comment">// 如果一个socket上次处理它的数据包的CPU与当前CPU相同，额外加1分</span><br>		<span class="hljs-keyword">if</span> (READ_ONCE(sk-&gt;sk_incoming_cpu) == raw_smp_processor_id())<br>			score++;<br>	&#125;<br>	<span class="hljs-keyword">return</span> score; <span class="hljs-comment">// 返回计算出的得分</span><br>&#125;<br></code></pre></td></tr></table></figure>
-
+<h3 id="4-1、compute-score"><a class="headerlink" href="#4-1、compute-score" title="4.1、compute_score"></a>4.1、compute_score</h3><h4 id="4-1-1、compute-score-函数"><a class="headerlink" href="#4-1-1、compute-score-函数" title="4.1.1、compute_score 函数"></a>4.1.1、compute_score 函数</h4><p><code>compute_score</code> 函数类似于 Nginx 的轮询算法，为每个 socket 计算权重（得分），根据权重/分数进行事件分发。</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/><span class="line">27</span><br/><span class="line">28</span><br/><span class="line">29</span><br/><span class="line">30</span><br/><span class="line">31</span><br/><span class="line">32</span><br/><span class="line">33</span><br/><span class="line">34</span><br/><span class="line">35</span><br/><span class="line">36</span><br/><span class="line">37</span><br/><span class="line">38</span><br/><span class="line">39</span><br/><span class="line">40</span><br/><span class="line">41</span><br/><span class="line">42</span><br/><span class="line">43</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br/><span class="hljs-comment"> * 计算套接字的得分</span><br/><span class="hljs-comment"> * </span><br/><span class="hljs-comment"> * 本函数用于根据给定的网络套接字、网络、目的网络地址、差异接口和源差异接口信息，计算套接字的得分。</span><br/><span class="hljs-comment"> * 得分根据套接字的网络匹配、端口号匹配、IPv4/IPv6类型、绑定的设备接口和接收到的数据包的CPU等条件计算。</span><br/><span class="hljs-comment"> * </span><br/><span class="hljs-comment"> * @param sk 指向当前套接字的指针。</span><br/><span class="hljs-comment"> * @param net 指向当前网络的指针。</span><br/><span class="hljs-comment"> * @param hnum 当前套接字的端口号。</span><br/><span class="hljs-comment"> * @param daddr 目的网络地址。</span><br/><span class="hljs-comment"> * @param dif 当前套接字绑定的差异接口索引。</span><br/><span class="hljs-comment"> * @param sdif 源差异接口索引。</span><br/><span class="hljs-comment"> * @return 返回套接字的得分，匹配不成功返回-1。</span><br/><span class="hljs-comment"> */</span><br/><span class="hljs-type">static</span> <span class="hljs-keyword">inline</span> <span class="hljs-type">int</span> <span class="hljs-title function_">compute_score</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock *sk, <span class="hljs-keyword">struct</span> net *net,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum, <span class="hljs-type">const</span> __be32 daddr,</span><br/><span class="hljs-params">				<span class="hljs-type">const</span> <span class="hljs-type">int</span> dif, <span class="hljs-type">const</span> <span class="hljs-type">int</span> sdif)</span><br/>{<br/>	<span class="hljs-type">int</span> score = <span class="hljs-number">-1</span>; <span class="hljs-comment">// 初始化得分为-1分</span><br/><br/>	<span class="hljs-comment">// 检查套接字所属的网络是否与指定的网络相同，端口号是否匹配，并且套接字不是IPv6 only类型</span><br/>	<span class="hljs-keyword">if</span> (net_eq(sock_net(sk), net) &amp;&amp; sk-&gt;sk_num == hnum &amp;&amp;<br/>			!ipv6_only_sock(sk)) {<br/>		<span class="hljs-comment">// 检查套接字的接收地址是否与目的地址不同</span><br/>		<span class="hljs-keyword">if</span> (sk-&gt;sk_rcv_saddr != daddr)<br/>			<span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>; <span class="hljs-comment">// 如果不同，直接返回-1</span><br/><br/>		<span class="hljs-comment">// 检查套接字是否绑定到指定的设备接口，并且设备接口是否匹配差异接口</span><br/>		<span class="hljs-keyword">if</span> (!inet_sk_bound_dev_eq(net, sk-&gt;sk_bound_dev_if, dif, sdif))<br/>			<span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>; <span class="hljs-comment">// 如果不匹配，返回-1</span><br/><br/>		<span class="hljs-comment">// 根据套接字是否绑定了设备接口，给予1分或2分的奖励</span><br/>		score =  sk-&gt;sk_bound_dev_if ? <span class="hljs-number">2</span> : <span class="hljs-number">1</span>;<br/><br/>		<span class="hljs-comment">// 如果套接字是IPv4类型，额外加1分</span><br/>		<span class="hljs-keyword">if</span> (sk-&gt;sk_family == PF_INET)<br/>			score++;<br/>		<span class="hljs-comment">// 如果一个socket上次处理它的数据包的CPU与当前CPU相同，额外加1分</span><br/>		<span class="hljs-keyword">if</span> (READ_ONCE(sk-&gt;sk_incoming_cpu) == raw_smp_processor_id())<br/>			score++;<br/>	}<br/>	<span class="hljs-keyword">return</span> score; <span class="hljs-comment">// 返回计算出的得分</span><br/>}<br/></code></pre></td></tr></table></figure>
 <p><strong>得分计算逻辑：</strong></p>
 <p><code>score</code> 在 3 个地方会发生变化。连接会分发给哪个 socket，取决于这 4 个 socket 在哪些方面不同，导致得分不同（对应 4 个 Nginx 进程）。</p>
 <ol>
@@ -511,7 +227,7 @@
 <li>检查套接字是否绑定到指定的设备接口，设备接口是否匹配差异接口</li>
 <li>这对应网卡绑定。对于 Nginx 的 4 个进程，如果都监听所有网卡，则 4 个进程的 socket 得分都是 1，无差异</li>
 </ul>
-<figure class="highlight nginx"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs nginx"><span class="hljs-section">server</span> &#123;<br>    <span class="hljs-attribute">listen</span> <span class="hljs-number">38088</span> reuseport;<br>    <span class="hljs-attribute">server_name</span> example.com;<br><br>    <span class="hljs-section">location</span> / &#123;<br>        <span class="hljs-attribute">root</span> /usr/share/nginx/html;<br>        <span class="hljs-attribute">index</span> index.html index.htm;<br>    &#125;<br>&#125;<br></code></pre></td></tr></table></figure>
+<figure class="highlight nginx"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/></pre></td><td class="code"><pre><code class="hljs nginx"><span class="hljs-section">server</span> {<br/>    <span class="hljs-attribute">listen</span> <span class="hljs-number">38088</span> reuseport;<br/>    <span class="hljs-attribute">server_name</span> example.com;<br/><br/>    <span class="hljs-section">location</span> / {<br/>        <span class="hljs-attribute">root</span> /usr/share/nginx/html;<br/>        <span class="hljs-attribute">index</span> index.html index.htm;<br/>    }<br/>}<br/></code></pre></td></tr></table></figure>
 </li>
 <li><p><strong>IPv4 类型加分</strong>：</p>
 <ul>
@@ -527,7 +243,7 @@
 </ol>
 <p><strong>sk_incoming_cpu 字段说明：</strong></p>
 <p>在 <code>sock_reuseport.c</code> 模块中，<code>sk_incoming_cpu</code> 是套接字结构中的一个字段，它记录了最近处理该套接字传入数据的 CPU 核心。当新的数据包到达时，操作系统会尝试将数据包分配给记录在 <code>sk_incoming_cpu</code> 中的 CPU 核心来处理，以优化性能。</p>
-<h4 id="4-1-2、CPU-与套接字的关系"><a href="#4-1-2、CPU-与套接字的关系" class="headerlink" title="4.1.2、CPU 与套接字的关系"></a>4.1.2、CPU 与套接字的关系</h4><p><strong>数据包处理流程：</strong></p>
+<h4 id="4-1-2、CPU-与套接字的关系"><a class="headerlink" href="#4-1-2、CPU-与套接字的关系" title="4.1.2、CPU 与套接字的关系"></a>4.1.2、CPU 与套接字的关系</h4><p><strong>数据包处理流程：</strong></p>
 <ol>
 <li><strong>数据包到达</strong>：网络数据包到达时，首先被网络接口卡（NIC）捕获，通过中断通知 CPU</li>
 <li><strong>中断处理</strong>：CPU 接收中断后，操作系统的中断处理程序捕获事件并开始处理数据包</li>
@@ -549,33 +265,23 @@
 <li><strong>连接建立完成</strong>：服务端收到 ACK 包后，连接建立完成，可以开始数据传输</li>
 </ol>
 <p><strong>关键点：</strong> 服务端在接收到客户端的 SYN 包后，会创建用于与客户端通信的 socket，此时会更新 <code>sk_incoming_cpu</code>。下次该 CPU 分配连接时，会优先分配给该 CPU 处理过的 socket，即额外加 1 分。</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">// 如果一个socket上次处理它的数据包的CPU与当前CPU相同，额外加1分</span><br>		<span class="hljs-keyword">if</span> (READ_ONCE(sk-&gt;sk_incoming_cpu) == raw_smp_processor_id())<br>			score++;<br></code></pre></td></tr></table></figure>
-
-<h4 id="4-1-3、更新sk-incoming-cpu"><a href="#4-1-3、更新sk-incoming-cpu" class="headerlink" title="4.1.3、更新sk_incoming_cpu"></a>4.1.3、更新sk_incoming_cpu</h4><p>重要的是<strong>reuseport_update_incoming_cpu</strong>，如何设置和更新sk_incoming_cpu</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">void</span> <span class="hljs-title function_">reuseport_update_incoming_cpu</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock *sk, <span class="hljs-type">int</span> val)</span><br>&#123;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock_reuseport</span> *<span class="hljs-title">reuse</span>;</span><br>	<span class="hljs-type">int</span> old_sk_incoming_cpu;<br><br>	<span class="hljs-comment">// 如果reuseport选项未启用，直接更新sk_incoming_cpu值。</span><br>	<span class="hljs-keyword">if</span> (unlikely(!rcu_access_pointer(sk-&gt;sk_reuseport_cb))) &#123;<br>		WRITE_ONCE(sk-&gt;sk_incoming_cpu, val);<br>		<span class="hljs-keyword">return</span>;<br>	&#125;<br><br>	<span class="hljs-comment">// 加锁以保护对reuseport相关资源的访问。</span><br>	spin_lock_bh(&amp;reuseport_lock);<br><br>	<span class="hljs-comment">// 在加锁保护下更新sk_incoming_cpu值，以避免并发问题。</span><br>	old_sk_incoming_cpu = sk-&gt;sk_incoming_cpu;<br>	WRITE_ONCE(sk-&gt;sk_incoming_cpu, val);                <span class="hljs-comment">//这里做更新</span><br><br>	<span class="hljs-comment">// 安全地访问reuseport_cb，考虑了锁的依赖关系。</span><br>	reuse = rcu_dereference_protected(sk-&gt;sk_reuseport_cb,<br>					  lockdep_is_held(&amp;reuseport_lock));<br><br>	<span class="hljs-comment">// 如果reuseport_cb变为NULL，说明套接字已关闭，直接解锁退出。</span><br>	<span class="hljs-keyword">if</span> (!reuse)<br>		<span class="hljs-keyword">goto</span> out;<br><br>	<span class="hljs-comment">// 根据incoming_cpu值的正负变化，调整计数。</span><br>	<span class="hljs-keyword">if</span> (old_sk_incoming_cpu &lt; <span class="hljs-number">0</span> &amp;&amp; val &gt;= <span class="hljs-number">0</span>)<br>		__reuseport_get_incoming_cpu(reuse);<br>	<span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (old_sk_incoming_cpu &gt;= <span class="hljs-number">0</span> &amp;&amp; val &lt; <span class="hljs-number">0</span>)<br>		__reuseport_put_incoming_cpu(reuse);<br><br>out:<br>	<span class="hljs-comment">// 释放锁。</span><br>	spin_unlock_bh(&amp;reuseport_lock);<br>&#125;<br></code></pre></td></tr></table></figure>
-
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">// 如果一个socket上次处理它的数据包的CPU与当前CPU相同，额外加1分</span><br/>		<span class="hljs-keyword">if</span> (READ_ONCE(sk-&gt;sk_incoming_cpu) == raw_smp_processor_id())<br/>			score++;<br/></code></pre></td></tr></table></figure>
+<h4 id="4-1-3、更新sk-incoming-cpu"><a class="headerlink" href="#4-1-3、更新sk-incoming-cpu" title="4.1.3、更新sk_incoming_cpu"></a>4.1.3、更新sk_incoming_cpu</h4><p>重要的是<strong>reuseport_update_incoming_cpu</strong>，如何设置和更新sk_incoming_cpu</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/><span class="line">27</span><br/><span class="line">28</span><br/><span class="line">29</span><br/><span class="line">30</span><br/><span class="line">31</span><br/><span class="line">32</span><br/><span class="line">33</span><br/><span class="line">34</span><br/><span class="line">35</span><br/><span class="line">36</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">void</span> <span class="hljs-title function_">reuseport_update_incoming_cpu</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock *sk, <span class="hljs-type">int</span> val)</span><br/>{<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock_reuseport</span> *<span class="hljs-title">reuse</span>;</span><br/>	<span class="hljs-type">int</span> old_sk_incoming_cpu;<br/><br/>	<span class="hljs-comment">// 如果reuseport选项未启用，直接更新sk_incoming_cpu值。</span><br/>	<span class="hljs-keyword">if</span> (unlikely(!rcu_access_pointer(sk-&gt;sk_reuseport_cb))) {<br/>		WRITE_ONCE(sk-&gt;sk_incoming_cpu, val);<br/>		<span class="hljs-keyword">return</span>;<br/>	}<br/><br/>	<span class="hljs-comment">// 加锁以保护对reuseport相关资源的访问。</span><br/>	spin_lock_bh(&amp;reuseport_lock);<br/><br/>	<span class="hljs-comment">// 在加锁保护下更新sk_incoming_cpu值，以避免并发问题。</span><br/>	old_sk_incoming_cpu = sk-&gt;sk_incoming_cpu;<br/>	WRITE_ONCE(sk-&gt;sk_incoming_cpu, val);                <span class="hljs-comment">//这里做更新</span><br/><br/>	<span class="hljs-comment">// 安全地访问reuseport_cb，考虑了锁的依赖关系。</span><br/>	reuse = rcu_dereference_protected(sk-&gt;sk_reuseport_cb,<br/>					  lockdep_is_held(&amp;reuseport_lock));<br/><br/>	<span class="hljs-comment">// 如果reuseport_cb变为NULL，说明套接字已关闭，直接解锁退出。</span><br/>	<span class="hljs-keyword">if</span> (!reuse)<br/>		<span class="hljs-keyword">goto</span> out;<br/><br/>	<span class="hljs-comment">// 根据incoming_cpu值的正负变化，调整计数。</span><br/>	<span class="hljs-keyword">if</span> (old_sk_incoming_cpu &lt; <span class="hljs-number">0</span> &amp;&amp; val &gt;= <span class="hljs-number">0</span>)<br/>		__reuseport_get_incoming_cpu(reuse);<br/>	<span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (old_sk_incoming_cpu &gt;= <span class="hljs-number">0</span> &amp;&amp; val &lt; <span class="hljs-number">0</span>)<br/>		__reuseport_put_incoming_cpu(reuse);<br/><br/>out:<br/>	<span class="hljs-comment">// 释放锁。</span><br/>	spin_unlock_bh(&amp;reuseport_lock);<br/>}<br/></code></pre></td></tr></table></figure>
 <p>理解了 <code>sk_incoming_cpu</code> 后，就可以理解得分计算机制。但事实上，开启 <code>SO_REUSEPORT</code> 后，socket 选择的核心函数是 <code>inet_lookup_reuseport</code>。</p>
-<h3 id="4-2、inet-lookup-reuseport"><a href="#4-2、inet-lookup-reuseport" class="headerlink" title="4.2、inet_lookup_reuseport"></a>4.2、inet_lookup_reuseport</h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">// 尝试使用ReusePort特性更新结果套接字，如果成功则直接返回</span><br>			result = inet_lookup_reuseport(net, sk, skb, doff,<br>						       saddr, sport, daddr, hnum, inet_ehashfn);<br>			<span class="hljs-keyword">if</span> (result)<br>				<span class="hljs-keyword">return</span> result;<br></code></pre></td></tr></table></figure>
-
+<h3 id="4-2、inet-lookup-reuseport"><a class="headerlink" href="#4-2、inet-lookup-reuseport" title="4.2、inet_lookup_reuseport"></a>4.2、inet_lookup_reuseport</h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">// 尝试使用ReusePort特性更新结果套接字，如果成功则直接返回</span><br/>			result = inet_lookup_reuseport(net, sk, skb, doff,<br/>						       saddr, sport, daddr, hnum, inet_ehashfn);<br/>			<span class="hljs-keyword">if</span> (result)<br/>				<span class="hljs-keyword">return</span> result;<br/></code></pre></td></tr></table></figure>
 <p>计算完得分后，如果找到了匹配的 socket，则直接返回。接下来分析 <code>inet_lookup_reuseport</code> 的实现。</p>
-<h4 id="4-2-1、inet-lookup-reuseport源码"><a href="#4-2-1、inet-lookup-reuseport源码" class="headerlink" title="4.2.1、inet_lookup_reuseport源码"></a>4.2.1、inet_lookup_reuseport源码</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">inet_lookup_reuseport</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> net *net, <span class="hljs-keyword">struct</span> sock *sk,</span><br><span class="hljs-params">				   <span class="hljs-keyword">struct</span> sk_buff *skb, <span class="hljs-type">int</span> doff,</span><br><span class="hljs-params">				   __be32 saddr, __be16 sport,</span><br><span class="hljs-params">				   __be32 daddr, <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum,</span><br><span class="hljs-params">				   <span class="hljs-type">inet_ehashfn_t</span> *ehashfn)</span><br>&#123;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">reuse_sk</span> =</span> <span class="hljs-literal">NULL</span>; <span class="hljs-comment">/* 默认返回NULL，表示没有找到可重用的套接字 */</span><br>	u32 phash;<br><br>	<span class="hljs-comment">/* 如果当前套接字允许端口复用，则计算哈希值并尝试选择一个可重用的套接字 */</span><br>	<span class="hljs-keyword">if</span> (sk-&gt;sk_reuseport) &#123;<br>		<span class="hljs-comment">/* 根据提供的函数指针调用相应的哈希函数计算端口哈希值 */</span><br>		phash = INDIRECT_CALL_2(ehashfn, udp_ehashfn, inet_ehashfn,<br>					net, daddr, hnum, saddr, sport);<br>		<span class="hljs-comment">/* 使用计算得到的哈希值从哈希表中选择一个合适的套接字 */</span><br>		reuse_sk = reuseport_select_sock(sk, phash, skb, doff);<br>	&#125;<br>	<span class="hljs-keyword">return</span> reuse_sk;<br>&#125;<br></code></pre></td></tr></table></figure>
-
+<h4 id="4-2-1、inet-lookup-reuseport源码"><a class="headerlink" href="#4-2-1、inet-lookup-reuseport源码" title="4.2.1、inet_lookup_reuseport源码"></a>4.2.1、inet_lookup_reuseport源码</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">inet_lookup_reuseport</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> net *net, <span class="hljs-keyword">struct</span> sock *sk,</span><br/><span class="hljs-params">				   <span class="hljs-keyword">struct</span> sk_buff *skb, <span class="hljs-type">int</span> doff,</span><br/><span class="hljs-params">				   __be32 saddr, __be16 sport,</span><br/><span class="hljs-params">				   __be32 daddr, <span class="hljs-type">unsigned</span> <span class="hljs-type">short</span> hnum,</span><br/><span class="hljs-params">				   <span class="hljs-type">inet_ehashfn_t</span> *ehashfn)</span><br/>{<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">reuse_sk</span> =</span> <span class="hljs-literal">NULL</span>; <span class="hljs-comment">/* 默认返回NULL，表示没有找到可重用的套接字 */</span><br/>	u32 phash;<br/><br/>	<span class="hljs-comment">/* 如果当前套接字允许端口复用，则计算哈希值并尝试选择一个可重用的套接字 */</span><br/>	<span class="hljs-keyword">if</span> (sk-&gt;sk_reuseport) {<br/>		<span class="hljs-comment">/* 根据提供的函数指针调用相应的哈希函数计算端口哈希值 */</span><br/>		phash = INDIRECT_CALL_2(ehashfn, udp_ehashfn, inet_ehashfn,<br/>					net, daddr, hnum, saddr, sport);<br/>		<span class="hljs-comment">/* 使用计算得到的哈希值从哈希表中选择一个合适的套接字 */</span><br/>		reuse_sk = reuseport_select_sock(sk, phash, skb, doff);<br/>	}<br/>	<span class="hljs-keyword">return</span> reuse_sk;<br/>}<br/></code></pre></td></tr></table></figure>
 <p>最后是调用了<strong>reuseport_select_sock</strong></p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br><span class="hljs-comment"> * reuseport_select_sock - 选择合适的socket进行复用</span><br><span class="hljs-comment"> * @sk: 当前的socket结构体</span><br><span class="hljs-comment"> * @hash: 数据包的哈希值</span><br><span class="hljs-comment"> * @skb: 数据包的缓冲区</span><br><span class="hljs-comment"> * @hdr_len: 数据包头的长度</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * 此函数根据给定的条件（如BPF程序的结果或哈希值）从复用端口的socket池中选择一个合适的socket。</span><br><span class="hljs-comment"> * 如果有配置的BPF程序，则会先尝试使用BPF程序来决定选择哪个socket。</span><br><span class="hljs-comment"> * 若无BPF程序或BPF程序决策失败，则会基于哈希值来选择socket。</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * 返回值: 返回选择的socket结构体指针。如果没有合适的socket，则返回NULL。</span><br><span class="hljs-comment"> */</span><br><span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">reuseport_select_sock</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock *sk,</span><br><span class="hljs-params">				   u32 hash,</span><br><span class="hljs-params">				   <span class="hljs-keyword">struct</span> sk_buff *skb,</span><br><span class="hljs-params">				   <span class="hljs-type">int</span> hdr_len)</span><br>&#123;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock_reuseport</span> *<span class="hljs-title">reuse</span>;</span><br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">bpf_prog</span> *<span class="hljs-title">prog</span>;</span><br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk2</span> =</span> <span class="hljs-literal">NULL</span>;<br>	u16 socks;<br><br>	rcu_read_lock();<br>	reuse = rcu_dereference(sk-&gt;sk_reuseport_cb);<br><br>	<span class="hljs-comment">/* 如果内存分配失败或添加调用尚未完成，则直接退出 */</span><br>	<span class="hljs-keyword">if</span> (!reuse)<br>		<span class="hljs-keyword">goto</span> out;<br><br>	prog = rcu_dereference(reuse-&gt;prog);<br>	socks = READ_ONCE(reuse-&gt;num_socks);<br>	<span class="hljs-keyword">if</span> (likely(socks)) &#123;<br>		<span class="hljs-comment">/* 配合__reuseport_add_sock()中的smp_wmb()使用 */</span><br>		smp_rmb();<br><br>		<span class="hljs-comment">/* 如果没有配置BPF程序或者skb为空，则直接进行哈希选择 */</span><br>		<span class="hljs-keyword">if</span> (!prog || !skb)<br>			<span class="hljs-keyword">goto</span> select_by_hash;<br><br>		<span class="hljs-comment">/* 根据BPF程序类型执行相应的程序逻辑 */</span><br>		<span class="hljs-keyword">if</span> (prog-&gt;type == BPF_PROG_TYPE_SK_REUSEPORT)<br>			sk2 = bpf_run_sk_reuseport(reuse, sk, prog, skb, <span class="hljs-literal">NULL</span>, hash);<br>		<span class="hljs-keyword">else</span><br>			sk2 = run_bpf_filter(reuse, socks, prog, skb, hdr_len);<br><br>select_by_hash:<br>		<span class="hljs-comment">/* 如果没有使用BPF程序或BPF程序结果无效，则回退到使用哈希值选择socket */</span><br>		<span class="hljs-keyword">if</span> (!sk2)<br>			sk2 = reuseport_select_sock_by_hash(reuse, hash, socks);<br>	&#125;<br><br>out:<br>	rcu_read_unlock();<br>	<span class="hljs-keyword">return</span> sk2;<br>&#125;<br></code></pre></td></tr></table></figure>
-
-
-
-
-
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/><span class="line">27</span><br/><span class="line">28</span><br/><span class="line">29</span><br/><span class="line">30</span><br/><span class="line">31</span><br/><span class="line">32</span><br/><span class="line">33</span><br/><span class="line">34</span><br/><span class="line">35</span><br/><span class="line">36</span><br/><span class="line">37</span><br/><span class="line">38</span><br/><span class="line">39</span><br/><span class="line">40</span><br/><span class="line">41</span><br/><span class="line">42</span><br/><span class="line">43</span><br/><span class="line">44</span><br/><span class="line">45</span><br/><span class="line">46</span><br/><span class="line">47</span><br/><span class="line">48</span><br/><span class="line">49</span><br/><span class="line">50</span><br/><span class="line">51</span><br/><span class="line">52</span><br/><span class="line">53</span><br/><span class="line">54</span><br/><span class="line">55</span><br/><span class="line">56</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br/><span class="hljs-comment"> * reuseport_select_sock - 选择合适的socket进行复用</span><br/><span class="hljs-comment"> * @sk: 当前的socket结构体</span><br/><span class="hljs-comment"> * @hash: 数据包的哈希值</span><br/><span class="hljs-comment"> * @skb: 数据包的缓冲区</span><br/><span class="hljs-comment"> * @hdr_len: 数据包头的长度</span><br/><span class="hljs-comment"> * </span><br/><span class="hljs-comment"> * 此函数根据给定的条件（如BPF程序的结果或哈希值）从复用端口的socket池中选择一个合适的socket。</span><br/><span class="hljs-comment"> * 如果有配置的BPF程序，则会先尝试使用BPF程序来决定选择哪个socket。</span><br/><span class="hljs-comment"> * 若无BPF程序或BPF程序决策失败，则会基于哈希值来选择socket。</span><br/><span class="hljs-comment"> * </span><br/><span class="hljs-comment"> * 返回值: 返回选择的socket结构体指针。如果没有合适的socket，则返回NULL。</span><br/><span class="hljs-comment"> */</span><br/><span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">reuseport_select_sock</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock *sk,</span><br/><span class="hljs-params">				   u32 hash,</span><br/><span class="hljs-params">				   <span class="hljs-keyword">struct</span> sk_buff *skb,</span><br/><span class="hljs-params">				   <span class="hljs-type">int</span> hdr_len)</span><br/>{<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock_reuseport</span> *<span class="hljs-title">reuse</span>;</span><br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">bpf_prog</span> *<span class="hljs-title">prog</span>;</span><br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk2</span> =</span> <span class="hljs-literal">NULL</span>;<br/>	u16 socks;<br/><br/>	rcu_read_lock();<br/>	reuse = rcu_dereference(sk-&gt;sk_reuseport_cb);<br/><br/>	<span class="hljs-comment">/* 如果内存分配失败或添加调用尚未完成，则直接退出 */</span><br/>	<span class="hljs-keyword">if</span> (!reuse)<br/>		<span class="hljs-keyword">goto</span> out;<br/><br/>	prog = rcu_dereference(reuse-&gt;prog);<br/>	socks = READ_ONCE(reuse-&gt;num_socks);<br/>	<span class="hljs-keyword">if</span> (likely(socks)) {<br/>		<span class="hljs-comment">/* 配合__reuseport_add_sock()中的smp_wmb()使用 */</span><br/>		smp_rmb();<br/><br/>		<span class="hljs-comment">/* 如果没有配置BPF程序或者skb为空，则直接进行哈希选择 */</span><br/>		<span class="hljs-keyword">if</span> (!prog || !skb)<br/>			<span class="hljs-keyword">goto</span> select_by_hash;<br/><br/>		<span class="hljs-comment">/* 根据BPF程序类型执行相应的程序逻辑 */</span><br/>		<span class="hljs-keyword">if</span> (prog-&gt;type == BPF_PROG_TYPE_SK_REUSEPORT)<br/>			sk2 = bpf_run_sk_reuseport(reuse, sk, prog, skb, <span class="hljs-literal">NULL</span>, hash);<br/>		<span class="hljs-keyword">else</span><br/>			sk2 = run_bpf_filter(reuse, socks, prog, skb, hdr_len);<br/><br/>select_by_hash:<br/>		<span class="hljs-comment">/* 如果没有使用BPF程序或BPF程序结果无效，则回退到使用哈希值选择socket */</span><br/>		<span class="hljs-keyword">if</span> (!sk2)<br/>			sk2 = reuseport_select_sock_by_hash(reuse, hash, socks);<br/>	}<br/><br/>out:<br/>	rcu_read_unlock();<br/>	<span class="hljs-keyword">return</span> sk2;<br/>}<br/></code></pre></td></tr></table></figure>
 <p>实际的选择</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br><span class="hljs-comment"> * reuseport_select_sock_by_hash - 根据哈希值选择一个合适的socket</span><br><span class="hljs-comment"> * @reuse: 指向reuseport结构的指针，包含要搜索的socket数组</span><br><span class="hljs-comment"> * @hash: 用于选择socket的哈希值</span><br><span class="hljs-comment"> * @num_socks: socket数组中的socket数量</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * 描述:</span><br><span class="hljs-comment"> * 此函数用于在给定的socket数组中，根据特定的哈希值选择一个处于TCP_ESTABLISHED状态的socket。</span><br><span class="hljs-comment"> * 如果没有处于该状态的socket，则返回第一个找到的非TCP_ESTABLISHED状态的socket。</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * 返回值:</span><br><span class="hljs-comment"> * 返回一个指向选择的socket的指针。如果没有找到合适的socket，则返回NULL。</span><br><span class="hljs-comment"> */</span><br><span class="hljs-type">static</span> <span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">reuseport_select_sock_by_hash</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock_reuseport *reuse,</span><br><span class="hljs-params">						  u32 hash, u16 num_socks)</span><br>&#123;<br>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">first_valid_sk</span> =</span> <span class="hljs-literal">NULL</span>; <span class="hljs-comment">/* 用于存储第一个找到的有效（非TCP_ESTABLISHED）socket */</span><br>	<span class="hljs-type">int</span> i, j;<br><br>	i = j = reciprocal_scale(hash, num_socks); <span class="hljs-comment">/* 使用哈希值和socket数量计算起始索引 */</span><br>	<span class="hljs-keyword">do</span> &#123;<br>		<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk</span> =</span> reuse-&gt;socks[i]; <span class="hljs-comment">/* 获取当前索引位置的socket */</span><br><br>		<span class="hljs-comment">/* 如果socket状态不是TCP_ESTABLISHED，则进行进一步判断 */</span><br>		<span class="hljs-keyword">if</span> (sk-&gt;sk_state != TCP_ESTABLISHED) &#123;<br>			<span class="hljs-comment">/* 如果没有设置incoming_cpu，表示没有活动的连接请求，则返回当前socket */</span><br>			<span class="hljs-keyword">if</span> (!READ_ONCE(reuse-&gt;incoming_cpu))<br>				<span class="hljs-keyword">return</span> sk;<br><br>			<span class="hljs-comment">/* 如果当前socket的incoming_cpu与当前CPU一致，表示有活动的连接请求，则返回当前socket */</span><br>			<span class="hljs-keyword">if</span> (READ_ONCE(sk-&gt;sk_incoming_cpu) == raw_smp_processor_id())<br>				<span class="hljs-keyword">return</span> sk;<br><br>			<span class="hljs-comment">/* 如果还没有找到第一个有效的socket，则将当前socket设置为第一个有效socket */</span><br>			<span class="hljs-keyword">if</span> (!first_valid_sk)<br>				first_valid_sk = sk;<br>		&#125;<br><br>		i++; <span class="hljs-comment">/* 移动到下一个socket */</span><br>		<span class="hljs-keyword">if</span> (i &gt;= num_socks)<br>			i = <span class="hljs-number">0</span>; <span class="hljs-comment">/* 如果超出范围，则从头开始 */</span><br>	&#125; <span class="hljs-keyword">while</span> (i != j); <span class="hljs-comment">/* 如果当前索引与起始索引不同，继续循环 */</span><br><br>	<span class="hljs-keyword">return</span> first_valid_sk; <span class="hljs-comment">/* 返回第一个有效的socket，如果没有找到则返回NULL */</span><br>&#125;<br></code></pre></td></tr></table></figure>
-
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/><span class="line">5</span><br/><span class="line">6</span><br/><span class="line">7</span><br/><span class="line">8</span><br/><span class="line">9</span><br/><span class="line">10</span><br/><span class="line">11</span><br/><span class="line">12</span><br/><span class="line">13</span><br/><span class="line">14</span><br/><span class="line">15</span><br/><span class="line">16</span><br/><span class="line">17</span><br/><span class="line">18</span><br/><span class="line">19</span><br/><span class="line">20</span><br/><span class="line">21</span><br/><span class="line">22</span><br/><span class="line">23</span><br/><span class="line">24</span><br/><span class="line">25</span><br/><span class="line">26</span><br/><span class="line">27</span><br/><span class="line">28</span><br/><span class="line">29</span><br/><span class="line">30</span><br/><span class="line">31</span><br/><span class="line">32</span><br/><span class="line">33</span><br/><span class="line">34</span><br/><span class="line">35</span><br/><span class="line">36</span><br/><span class="line">37</span><br/><span class="line">38</span><br/><span class="line">39</span><br/><span class="line">40</span><br/><span class="line">41</span><br/><span class="line">42</span><br/><span class="line">43</span><br/><span class="line">44</span><br/><span class="line">45</span><br/></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br/><span class="hljs-comment"> * reuseport_select_sock_by_hash - 根据哈希值选择一个合适的socket</span><br/><span class="hljs-comment"> * @reuse: 指向reuseport结构的指针，包含要搜索的socket数组</span><br/><span class="hljs-comment"> * @hash: 用于选择socket的哈希值</span><br/><span class="hljs-comment"> * @num_socks: socket数组中的socket数量</span><br/><span class="hljs-comment"> * </span><br/><span class="hljs-comment"> * 描述:</span><br/><span class="hljs-comment"> * 此函数用于在给定的socket数组中，根据特定的哈希值选择一个处于TCP_ESTABLISHED状态的socket。</span><br/><span class="hljs-comment"> * 如果没有处于该状态的socket，则返回第一个找到的非TCP_ESTABLISHED状态的socket。</span><br/><span class="hljs-comment"> * </span><br/><span class="hljs-comment"> * 返回值:</span><br/><span class="hljs-comment"> * 返回一个指向选择的socket的指针。如果没有找到合适的socket，则返回NULL。</span><br/><span class="hljs-comment"> */</span><br/><span class="hljs-type">static</span> <span class="hljs-keyword">struct</span> sock *<span class="hljs-title function_">reuseport_select_sock_by_hash</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> sock_reuseport *reuse,</span><br/><span class="hljs-params">						  u32 hash, u16 num_socks)</span><br/>{<br/>	<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">first_valid_sk</span> =</span> <span class="hljs-literal">NULL</span>; <span class="hljs-comment">/* 用于存储第一个找到的有效（非TCP_ESTABLISHED）socket */</span><br/>	<span class="hljs-type">int</span> i, j;<br/><br/>	i = j = reciprocal_scale(hash, num_socks); <span class="hljs-comment">/* 使用哈希值和socket数量计算起始索引 */</span><br/>	<span class="hljs-keyword">do</span> {<br/>		<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">sock</span> *<span class="hljs-title">sk</span> =</span> reuse-&gt;socks[i]; <span class="hljs-comment">/* 获取当前索引位置的socket */</span><br/><br/>		<span class="hljs-comment">/* 如果socket状态不是TCP_ESTABLISHED，则进行进一步判断 */</span><br/>		<span class="hljs-keyword">if</span> (sk-&gt;sk_state != TCP_ESTABLISHED) {<br/>			<span class="hljs-comment">/* 如果没有设置incoming_cpu，表示没有活动的连接请求，则返回当前socket */</span><br/>			<span class="hljs-keyword">if</span> (!READ_ONCE(reuse-&gt;incoming_cpu))<br/>				<span class="hljs-keyword">return</span> sk;<br/><br/>			<span class="hljs-comment">/* 如果当前socket的incoming_cpu与当前CPU一致，表示有活动的连接请求，则返回当前socket */</span><br/>			<span class="hljs-keyword">if</span> (READ_ONCE(sk-&gt;sk_incoming_cpu) == raw_smp_processor_id())<br/>				<span class="hljs-keyword">return</span> sk;<br/><br/>			<span class="hljs-comment">/* 如果还没有找到第一个有效的socket，则将当前socket设置为第一个有效socket */</span><br/>			<span class="hljs-keyword">if</span> (!first_valid_sk)<br/>				first_valid_sk = sk;<br/>		}<br/><br/>		i++; <span class="hljs-comment">/* 移动到下一个socket */</span><br/>		<span class="hljs-keyword">if</span> (i &gt;= num_socks)<br/>			i = <span class="hljs-number">0</span>; <span class="hljs-comment">/* 如果超出范围，则从头开始 */</span><br/>	} <span class="hljs-keyword">while</span> (i != j); <span class="hljs-comment">/* 如果当前索引与起始索引不同，继续循环 */</span><br/><br/>	<span class="hljs-keyword">return</span> first_valid_sk; <span class="hljs-comment">/* 返回第一个有效的socket，如果没有找到则返回NULL */</span><br/>}<br/></code></pre></td></tr></table></figure>
 <p><strong>数据结构说明：</strong></p>
 <ul>
 <li><code>reuse-&gt;socks[i]</code>：一个指针数组，存储一系列 <code>struct sock</code> 指针。每个指针代表一个网络套接字，这些套接字都绑定到同一端口并启用了 <code>SO_REUSEPORT</code> 特性</li>
 <li><code>num_socks</code>：表示 <code>socks</code> 数组中当前有效的套接字（<code>struct sock</code> 指针）数量，用于跟踪监听同一端口并启用 <code>SO_REUSEPORT</code> 特性的套接字数量</li>
 </ul>
-<h4 id="4-2-2、选择算法总结"><a href="#4-2-2、选择算法总结" class="headerlink" title="4.2.2、选择算法总结"></a>4.2.2、选择算法总结</h4><p><code>reuseport_select_sock_by_hash</code> 函数的执行流程：</p>
+<h4 id="4-2-2、选择算法总结"><a class="headerlink" href="#4-2-2、选择算法总结" title="4.2.2、选择算法总结"></a>4.2.2、选择算法总结</h4><p><code>reuseport_select_sock_by_hash</code> 函数的执行流程：</p>
 <ol>
 <li><strong>计算哈希值</strong>：根据 <code>net</code>、<code>daddr</code>、<code>hnum</code>、<code>saddr</code> 和 <code>sport</code> 参数计算哈希值</li>
 <li><strong>计算起始索引</strong>：使用哈希值和 socket 数量计算 <code>reuse-&gt;socks</code> 数组的起始索引</li>
@@ -585,7 +291,7 @@
 <li><strong>循环处理</strong>：循环执行步骤 3-5</li>
 <li><strong>返回结果</strong>：遍历完 <code>reuse-&gt;socks</code> 数组中的所有 socket 后，返回第一个有效的 socket；如果未找到，返回 NULL</li>
 </ol>
-<h2 id="5、总结"><a href="#5、总结" class="headerlink" title="5、总结"></a>5、总结</h2><h3 id="5-1、原理总结"><a href="#5-1、原理总结" class="headerlink" title="5.1、原理总结"></a>5.1、原理总结</h3><p>对于内核而言，整个连接分配过程处于传输层，无需关注应用层。内核会最大化优化处理速度，仅考虑传输层属性。主要优化点包括：</p>
+<h2 id="5、总结"><a class="headerlink" href="#5、总结" title="5、总结"></a>5、总结</h2><h3 id="5-1、原理总结"><a class="headerlink" href="#5-1、原理总结" title="5.1、原理总结"></a>5.1、原理总结</h3><p>对于内核而言，整个连接分配过程处于传输层，无需关注应用层。内核会最大化优化处理速度，仅考虑传输层属性。主要优化点包括：</p>
 <ul>
 <li><strong>优先使用空闲的监听 socket</strong></li>
 <li><strong>使监听 socket 尽量在同一 CPU 处理</strong>，有利于 CPU 缓存的利用</li>
@@ -596,13 +302,13 @@
 <li><strong>空闲状态</strong>：当前 socket 是否处于空闲状态</li>
 <li><strong>CPU 亲和性</strong>：上一次处理该 socket 数据的 CPU 是否是当前 CPU</li>
 </ol>
-<h3 id="5-2、连接分配是否均匀？"><a href="#5-2、连接分配是否均匀？" class="headerlink" title="5.2、连接分配是否均匀？"></a>5.2、连接分配是否均匀？</h3><h4 id="5-2-1、不会绝对均匀"><a href="#5-2-1、不会绝对均匀" class="headerlink" title="5.2.1、不会绝对均匀"></a>5.2.1、不会绝对均匀</h4><p>当同一个客户端与同一个 Nginx 建立 64 条长连接时，上述因素 1 中的<strong>哈希值和 socket 数量</strong>是相同的，因此<strong>数组的起始索引</strong>是相同的。</p>
+<h3 id="5-2、连接分配是否均匀？"><a class="headerlink" href="#5-2、连接分配是否均匀？" title="5.2、连接分配是否均匀？"></a>5.2、连接分配是否均匀？</h3><h4 id="5-2-1、不会绝对均匀"><a class="headerlink" href="#5-2-1、不会绝对均匀" title="5.2.1、不会绝对均匀"></a>5.2.1、不会绝对均匀</h4><p>当同一个客户端与同一个 Nginx 建立 64 条长连接时，上述因素 1 中的<strong>哈希值和 socket 数量</strong>是相同的，因此<strong>数组的起始索引</strong>是相同的。</p>
 <p>连接分配给哪个进程取决于因素 2 和 3。当 64 条连接<strong>绝对同时</strong>到达，且 Nginx 的 socket 此时没有其他连接（处于空闲状态）时，因素 2 会保证每个 socket 拿到 1 条连接。但问题是：<strong>绝对同时？还要保证没有连接到这些 socket？这是不可能的。</strong></p>
 <p>因为连接总会有先后顺序，即数据包会先后到达。第一个 socket 处理完第一个连接后，又处于空闲状态，因此它还会继续获得连接。这是因为它具有优势（起始索引计算的结果）。</p>
-<h4 id="5-2-2、会发生极限场景吗？"><a href="#5-2-2、会发生极限场景吗？" class="headerlink" title="5.2.2、会发生极限场景吗？"></a>5.2.2、会发生极限场景吗？</h4><p><strong>问题：</strong> Nginx 开启 64 个进程，是否会出现只有几个进程能拿到连接的情况？</p>
+<h4 id="5-2-2、会发生极限场景吗？"><a class="headerlink" href="#5-2-2、会发生极限场景吗？" title="5.2.2、会发生极限场景吗？"></a>5.2.2、会发生极限场景吗？</h4><p><strong>问题：</strong> Nginx 开启 64 个进程，是否会出现只有几个进程能拿到连接的情况？</p>
 <p><strong>答案：可能性几乎为 0。</strong> 因为连接虽然有先后，但时间差非常小，所以都会在因素 2 中分发。除非客户端每隔一段时间发送一个请求。实际上，客户端建立连接时会”同时”发送，但由于存在时间差，前面的 socket 会拿到更多的连接。</p>
 <p><strong>补充说明：</strong> 当连接数量级足够大时，分配会近似均匀。但当只有几十个连接时，虽然也是近似均匀，但差距看起来会比较大，毕竟有些 socket 拿不到连接，即有些 Nginx 进程拿不到连接。</p>
-<h4 id="5-2-3、应用层保证连接数均匀的可行性"><a href="#5-2-3、应用层保证连接数均匀的可行性" class="headerlink" title="5.2.3、应用层保证连接数均匀的可行性"></a>5.2.3、应用层保证连接数均匀的可行性</h4><p><strong>问题：</strong> 如果想在应用层保证连接数均匀，可以实现吗？</p>
+<h4 id="5-2-3、应用层保证连接数均匀的可行性"><a class="headerlink" href="#5-2-3、应用层保证连接数均匀的可行性" title="5.2.3、应用层保证连接数均匀的可行性"></a>5.2.3、应用层保证连接数均匀的可行性</h4><p><strong>问题：</strong> 如果想在应用层保证连接数均匀，可以实现吗？</p>
 <p><strong>分析：</strong> 从可行性和性能两个角度考虑：</p>
 <ol>
 <li><p><strong>可行性</strong>：</p>
@@ -618,432 +324,20 @@
 </li>
 </ol>
 <p><strong>结论：</strong> 无法实现，也没有意义。</p>
-<h4 id="5-2-4、是否需要做连接的均匀分发？"><a href="#5-2-4、是否需要做连接的均匀分发？" class="headerlink" title="5.2.4、是否需要做连接的均匀分发？"></a>5.2.4、是否需要做连接的均匀分发？</h4><p><strong>实际情况：</strong> 根据实际统计，64 个进程中有 39 个进程拿到连接，即 39 个进程在工作。</p>
+<h4 id="5-2-4、是否需要做连接的均匀分发？"><a class="headerlink" href="#5-2-4、是否需要做连接的均匀分发？" title="5.2.4、是否需要做连接的均匀分发？"></a>5.2.4、是否需要做连接的均匀分发？</h4><p><strong>实际情况：</strong> 根据实际统计，64 个进程中有 39 个进程拿到连接，即 39 个进程在工作。</p>
 <p><strong>问题：</strong> CPU 只会利用 39 个核心吗？</p>
 <p><strong>答案：不是的。</strong> 因为 Worker 进程使用 CPU 时会切换。这也是压测到极限时，CPU 利用率会超过 100%（某些 Java 服务甚至会达到几千）。因此，Nginx 的 CPU 利用率是最大化的，只不过存在 CPU 切换的损耗，基本可以忽略不计。</p>
 <p><strong>结论：</strong> 当压力达到 Nginx 极限时，不同进程的 CPU 利用率会有差异，但一定会利用到所有 CPU，即可以发挥机器的最大性能。</p>
-
-                
-              </div>
-            
-            <hr/>
-            <div>
-              <div class="post-metas my-3">
-  
-  
-    <div class="post-meta">
-      <i class="iconfont icon-tags"></i>
-      
-        <a href="/tags/nginx/" class="print-no-link">#nginx</a>
-      
-        <a href="/tags/reuseport/" class="print-no-link">#reuseport</a>
-      
-        <a href="/tags/linux%E5%86%85%E6%A0%B8/" class="print-no-link">#linux内核</a>
-      
-        <a href="/tags/SO-REUSEPORT/" class="print-no-link">#SO_REUSEPORT</a>
-      
-    </div>
-  
 </div>
-
-
-              
-  
-
-  <div class="license-box my-3">
-    <div class="license-title">
-      <div>nginx的reuseport特性分析</div>
-      <div>https://zjfans.github.io/2024/04/12/nginx的reuseport特性分析/</div>
-    </div>
-    <div class="license-meta">
-      
-        <div class="license-meta-item">
-          <div>作者</div>
-          <div>张三疯</div>
-        </div>
-      
-      
-        <div class="license-meta-item license-meta-date">
-          <div>发布于</div>
-          <div>2024年4月12日</div>
-        </div>
-      
-      
-      
-        <div class="license-meta-item">
-          <div>许可协议</div>
-          <div>
-            
-              
-              
-                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
-                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
-                    <i class="iconfont icon-by"></i>
-                  </span>
-                </a>
-              
-            
-          </div>
-        </div>
-      
-    </div>
-    <div class="license-icon iconfont"></div>
-  </div>
-
-
-
-              
-                <div class="post-prevnext my-3">
-                  <article class="post-prev col-6">
-                    
-                    
-                      <a href="/2024/04/12/openresty---lua%E8%B0%83%E7%94%A8c%E5%8E%9F%E7%90%86%E5%88%86%E6%9E%90/" title="openresty---lua调用c原理分析">
-                        <i class="iconfont icon-arrowleft"></i>
-                        <span class="hidden-mobile">openresty---lua调用c原理分析</span>
-                        <span class="visible-mobile">上一篇</span>
-                      </a>
-                    
-                  </article>
-                  <article class="post-next col-6">
-                    
-                    
-                      <a href="/2024/04/12/Cookie%E5%B1%9E%E6%80%A7%E4%B9%8Bsecure%E3%80%81httponly/" title="Cookie属性之secure、httponly">
-                        <span class="hidden-mobile">Cookie属性之secure、httponly</span>
-                        <span class="visible-mobile">下一篇</span>
-                        <i class="iconfont icon-arrowright"></i>
-                      </a>
-                    
-                  </article>
-                </div>
-              
-            </div>
-
-            
-  
-  
-    <article id="comments" lazyload>
-      
-    <div id="giscus" class="giscus"></div>
-    <script type="text/javascript">
-      Fluid.utils.loadComments('#giscus', function() {
-        var options = {"repo":"ZJfans/ZJfans.github.io","repo-id":"R_kgDOLYg-XA","category":"Announcements","category-id":"DIC_kwDOLYg-XM4Ceo1C","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"bottom","lang":"zh-CN"};
-        var attributes = {};
-        for (let option in options) {
-          if (!option.startsWith('theme-')) {
-            var key = option.startsWith('data-') ? option : 'data-' + option;
-            attributes[key] = options[option];
-          }
-        }
-        var light = 'light';
-        var dark = 'dark';
-        window.GiscusThemeLight = light;
-        window.GiscusThemeDark = dark;
-        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
-        for (let attribute in attributes) {
-          var value = attributes[attribute];
-          if (value === undefined || value === null || value === '') {
-            delete attributes[attribute];
-          }
-        }
-        var s = document.createElement('script');
-        s.setAttribute('src', 'https://giscus.app/client.js');
-        s.setAttribute('crossorigin', 'anonymous');
-        for (let attribute in attributes) {
-          s.setAttribute(attribute, attributes[attribute]);
-        }
-        var ss = document.getElementsByTagName('script');
-        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
-        e.parentNode.insertBefore(s, e.nextSibling);
-      });
-    </script>
-    <noscript>Please enable JavaScript to view the comments</noscript>
-
-
-    </article>
-  
-
-
-          </article>
-        </div>
-      </div>
-    </div>
-
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-  <aside class="sidebar" style="margin-left: -1rem">
-    <div id="toc">
-  <p class="toc-header">
-    <i class="iconfont icon-list"></i>
-    <span>目录</span>
-  </p>
-  <div class="toc-body" id="toc-body"></div>
-</div>
-
-
-
-  </aside>
-
-
-    </div>
-  </div>
-</div>
-
-
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-
-
-
-
-    
-
-    
-      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
-        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
-      </a>
-    
-
-    
-      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
-     aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header text-center">
-        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
-        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body mx-3">
-        <div class="md-form mb-5">
-          <input type="text" id="local-search-input" class="form-control validate">
-          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
-        </div>
-        <div class="list-group" id="local-search-result"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-    
-
-    
-  </main>
-
-  <footer>
-    <div class="footer-inner">
-  
-    <div class="footer-content">
-       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
-    </div>
-  
-  
-    <div class="statistics">
-  
-  
-
-  
-    
-      <span id="busuanzi_container_site_pv" style="display: none">
-        总访问量 
-        <span id="busuanzi_value_site_pv"></span>
-         次
-      </span>
-    
-    
-      <span id="busuanzi_container_site_uv" style="display: none">
-        总访客数 
-        <span id="busuanzi_value_site_uv"></span>
-         人
-      </span>
-    
-    
-  
-</div>
-
-  
-  
-  
-</div>
-
-  </footer>
-
-  <!-- Scripts -->
-  
-  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
-  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
-
-  <script>
-    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
-    NProgress.start()
-    window.addEventListener('load', function() {
-      NProgress.done();
-    })
-  </script>
-
-
-<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
-<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
-<script  src="/js/events.js" ></script>
-<script  src="/js/plugins.js" ></script>
-
-
-  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
-  <script>
-    (function (window, document) {
-      var typing = Fluid.plugins.typing;
-      var subtitle = document.getElementById('subtitle');
-      if (!subtitle || !typing) {
-        return;
-      }
-      var text = subtitle.getAttribute('data-typed-text');
-      
-        typing(text);
-      
-    })(window, document);
-  </script>
-
-
-
-
-  
-    <script  src="/js/img-lazyload.js" ></script>
-  
-
-
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
-    var toc = jQuery('#toc');
-    if (toc.length === 0 || !window.tocbot) { return; }
-    var boardCtn = jQuery('#board-ctn');
-    var boardTop = boardCtn.offset().top;
-
-    window.tocbot.init(Object.assign({
-      tocSelector     : '#toc-body',
-      contentSelector : '.markdown-body',
-      linkClass       : 'tocbot-link',
-      activeLinkClass : 'tocbot-active-link',
-      listClass       : 'tocbot-list',
-      isCollapsedClass: 'tocbot-is-collapsed',
-      collapsibleClass: 'tocbot-is-collapsible',
-      scrollSmooth    : true,
-      includeTitleTags: true,
-      headingsOffset  : -boardTop,
-    }, CONFIG.toc));
-    if (toc.find('.toc-list-item').length > 0) {
-      toc.css('visibility', 'visible');
-    }
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('tocbot' in window) {
-        tocbot.refresh();
-        var toc = jQuery('#toc');
-        if (toc.length === 0 || !tocbot) {
-          return;
-        }
-        if (toc.find('.toc-list-item').length > 0) {
-          toc.css('visibility', 'visible');
-        }
-      }
-    });
-  });
-</script>
-
-
-  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
-
-  <script>Fluid.plugins.codeWidget();</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
-    window.anchors.options = {
-      placement: CONFIG.anchorjs.placement,
-      visible  : CONFIG.anchorjs.visible
-    };
-    if (CONFIG.anchorjs.icon) {
-      window.anchors.options.icon = CONFIG.anchorjs.icon;
-    }
-    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-    var res = [];
-    for (var item of el) {
-      res.push('.markdown-body > ' + item.trim());
-    }
-    if (CONFIG.anchorjs.placement === 'left') {
-      window.anchors.options.class = 'anchorjs-link-left';
-    }
-    window.anchors.add(res.join(', '));
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('anchors' in window) {
-        anchors.removeAll();
-        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-        var res = [];
-        for (var item of el) {
-          res.push('.markdown-body > ' + item.trim());
-        }
-        if (CONFIG.anchorjs.placement === 'left') {
-          anchors.options.class = 'anchorjs-link-left';
-        }
-        anchors.add(res.join(', '));
-      }
-    });
-  });
-</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
-    Fluid.plugins.fancyBox();
-  });
-</script>
-
-
-  <script>Fluid.plugins.imageCaption();</script>
-
-  <script  src="/js/local-search.js" ></script>
-
-  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
-
-
-
-
-
-<!-- 主题的启动项，将它保持在最底部 -->
-<!-- the boot of the theme, keep it at the bottom -->
-<script  src="/js/boot.js" ></script>
-
-
-  
-
-  <noscript>
-    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
-  </noscript>
-</body>
-</html>
+  <p class="license">作者 <a href="/about/">张三疯</a>　本文采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可协议。</p>
+  <div class="adjacent"><a href="/2024/04/12/openresty---lua%E8%B0%83%E7%94%A8c%E5%8E%9F%E7%90%86%E5%88%86%E6%9E%90/"><small>上一篇</small>openresty---lua调用c原理分析</a><a href="/2024/04/12/Cookie%E5%B1%9E%E6%80%A7%E4%B9%8Bsecure%E3%80%81httponly/"><small>下一篇</small>Cookie属性之secure、httponly</a></div>
+  <section id="comments"><h2>评论</h2><div class="giscus"></div></section>
+ </article>
+ <aside><details open><summary>本文目录</summary><a class="h2" href="#1%E3%80%81%E9%97%AE%E9%A2%98%E7%8E%B0%E8%B1%A1">1、问题现象</a><a class="h3" href="#1-1%E3%80%81%E6%80%A7%E8%83%BD%E6%96%AD%E5%B4%96%E9%97%AE%E9%A2%98">1.1、性能断崖问题</a><a class="h3" href="#1-2%E3%80%81Worker-%E8%BF%9B%E7%A8%8B%E8%BF%9E%E6%8E%A5%E6%95%B0%E4%B8%8D%E5%9D%87%E8%A1%A1">1.2、Worker 进程连接数不均衡</a><a class="h3" href="#1-3%E3%80%81HTTP-%E5%8D%8F%E8%AE%AE%E4%B8%8B%E7%9A%84%E4%B8%8D%E5%9D%87%E8%A1%A1%E7%8E%B0%E8%B1%A1">1.3、HTTP 协议下的不均衡现象</a><a class="h2" href="#2%E3%80%81%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86">2、基础知识</a><a class="h3" href="#2-1%E3%80%81epoll-%E5%9F%BA%E7%A1%80">2.1、epoll 基础</a><a class="h3" href="#2-2%E3%80%81Nginx-%E5%B7%A5%E4%BD%9C%E6%A8%A1%E5%BC%8F%EF%BC%88%E4%B8%8E-muduo-%E5%AF%B9%E6%AF%94%EF%BC%89">2.2、Nginx 工作模式（与 muduo 对比）</a><a class="h2" href="#3%E3%80%81SO-REUSEPORT-%E4%B8%8E%E6%83%8A%E7%BE%A4%E6%95%88%E5%BA%94">3、SO_REUSEPORT 与惊群效应</a><a class="h3" href="#3-1%E3%80%81%E6%83%8A%E7%BE%A4%E6%95%88%E5%BA%94%EF%BC%88Thundering-Herd%EF%BC%89">3.1、惊群效应（Thundering Herd）</a><a class="h3" href="#3-2%E3%80%81SO-REUSEPORT-%E5%8E%9F%E7%90%86">3.2、SO_REUSEPORT 原理</a><a class="h3" href="#3-3%E3%80%81%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1%E7%AE%97%E6%B3%95%E6%A6%82%E8%BF%B0">3.3、负载均衡算法概述</a><a class="h3" href="#3-4%E3%80%81Nginx-%E7%89%88%E6%9C%AC%E5%B7%AE%E5%BC%82%E5%AF%BC%E8%87%B4%E7%9A%84%E5%BC%82%E5%B8%B8%E7%8E%B0%E8%B1%A1">3.4、Nginx 版本差异导致的异常现象</a><a class="h2" href="#4%E3%80%81Linux-%E5%86%85%E6%A0%B8%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90">4、Linux 内核源码分析</a><a class="h3" href="#4-1%E3%80%81compute-score">4.1、compute_score</a><a class="h3" href="#4-2%E3%80%81inet-lookup-reuseport">4.2、inet_lookup_reuseport</a><a class="h2" href="#5%E3%80%81%E6%80%BB%E7%BB%93">5、总结</a><a class="h3" href="#5-1%E3%80%81%E5%8E%9F%E7%90%86%E6%80%BB%E7%BB%93">5.1、原理总结</a><a class="h3" href="#5-2%E3%80%81%E8%BF%9E%E6%8E%A5%E5%88%86%E9%85%8D%E6%98%AF%E5%90%A6%E5%9D%87%E5%8C%80%EF%BC%9F">5.2、连接分配是否均匀？</a></details></aside>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+ <div class="results" aria-live="polite"></div>
+</dialog>
+</body></html>
