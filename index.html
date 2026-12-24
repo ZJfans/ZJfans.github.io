@@ -32,9 +32,105 @@
 <main id="main">
 <div class="wrap home">
  <header class="intro">
-  <h1>张三疯</h1>
-  <p>我做网关开发，在这里记录 Nginx 和 OpenResty 的实现细节与排障过程。</p>
+  <div class="identity"><h1>张三疯</h1><span>网关开发工程师</span></div>
+  <p>我用 Nginx 和 OpenResty 开发网关，也在这里分享技术实践和排障笔记。</p>
+  <a href="https://github.com/ZJfans" class="profile"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg> GitHub</a>
  </header>
+ <section id="works" aria-labelledby="atlas-title">
+  <div class="feature">
+   <div class="copy-block">
+    <h2 id="atlas-title">Gateway Atlas</h2>
+    <p>我把路由、鉴权和限流做成了交互实验。连续发送几次请求，看看三个实例如何轮流响应。</p>
+    <div class="demo-actions">
+     <a href="/gateway/">进入实验室 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+     <button type="button" id="send-request" hidden><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5 19 12 6.5 19.5Z"/></svg> 模拟请求</button>
+    </div>
+   </div>
+   <figure class="topology">
+    <svg class="network" viewBox="0 0 558 272" role="img" aria-label="客户端通过网关轮询访问三个订单服务实例" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="ceramic" x2=".8" y2="1">
+   <stop stop-color="#fff"/><stop offset=".6" stop-color="#f6faff"/><stop offset="1" stop-color="#d2e3fb"/>
+  </linearGradient>
+  <linearGradient id="rim">
+   <stop stop-color="#b0c7e9"/><stop offset=".48" stop-color="#e2edff"/><stop offset=".52" stop-color="#9bb5e2"/><stop offset="1" stop-color="#dce8fa"/>
+  </linearGradient>
+  <linearGradient id="cobalt" x1="0" x2=".72" y2="1">
+   <stop stop-color="#76b8ff"/><stop offset=".48" stop-color="#367dfd"/><stop offset="1" stop-color="#174bd8"/>
+  </linearGradient>
+  <linearGradient id="edge">
+   <stop stop-color="#3466ed"/><stop offset=".48" stop-color="#578fff"/><stop offset=".52" stop-color="#163db8"/><stop offset="1" stop-color="#396af0"/>
+  </linearGradient>
+  <filter id="lift" x="-60%" y="-75%" width="220%" height="270%">
+   <feDropShadow dx="0" dy="9" stdDeviation="7" flood-color="#204aa3" flood-opacity=".19"/>
+  </filter>
+  <path id="lid" d="M-84-5 -10-43 Q0-48 10-43L84-5Q94 0 84 6L10 44Q0 49-10 44L-84 6Q-94 0-84-5Z"/>
+  <path id="wall" d="M-89 0V13Q-89 17-84 20L-10 58Q0 63 10 58L84 20Q89 17 89 13V0Z"/>
+  <g id="base">
+   <use href="#wall" fill="url(#rim)" stroke="#8ba6d3"/>
+   <use href="#lid" fill="url(#ceramic)" stroke="#90ace0"/>
+   <use href="#lid" transform="scale(.94)" fill="none" stroke="#fff" stroke-width="2"/>
+   <path d="m-70 18 28 14m-28-9 18 9" stroke="#6d90c4" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="m31 36v6m6-9v6m6-9v6m6-9v6m6-9v6m6-9v6" stroke="#587ab6" stroke-width="2"/>
+  </g>
+  <g id="server">
+   <path d="M-32-6V9Q-32 12-28 14L-5 26Q0 28 5 26L28 14Q32 12 32 9V-6" fill="url(#rim)" stroke="currentColor"/>
+   <path d="M-29-10-5-22Q0-24 5-22L29-10Q35-7 29-4L5 8Q0 10-5 8L-29-4Q-35-7-29-10Z" fill="url(#ceramic)" stroke="currentColor"/>
+   <path d="m-14-8 11 5m-5-8 11 5m-5-8 11 5" stroke="#96afd7" stroke-width="2.4" stroke-linecap="round"/>
+   <path d="m-25 4 15 8" stroke="#426699" stroke-linecap="round" stroke-width="3"/>
+   <circle cx="12" cy="10" r="2.2" fill="currentColor"/>
+   <circle cx="19" cy="6.5" r="2.2" fill="currentColor"/>
+  </g>
+  <g id="instance" filter="url(#lift)">
+   <use href="#server" y="8"/><use href="#server" y="-11"/>
+  </g>
+ </defs>
+ <g class="wires" stroke-linecap="round" fill="none" stroke-width="2">
+  <path class="trunk" d="M60 141H234"/>
+  <path class="branch" data-peer="orders-a" d="M234 141H325Q348 141 348 118V77Q348 54 371 54H436"/>
+  <path class="branch" data-peer="orders-b" d="M234 141H436"/>
+  <path class="branch" data-peer="orders-c" d="M234 141H325Q348 141 348 164V205Q348 228 371 228H436"/>
+ </g>
+ <g class="packets" fill="currentColor">
+  <circle cx="126" cy="141" r="4.3"/>
+  <circle id="outbound" visibility="hidden" r="6" stroke="white" stroke-width="2"/>
+ </g>
+ <g transform="translate(57 138)" filter="url(#lift)">
+  <path d="M-38-21Q-38-30-29-30H29Q38-30 38-21V17Q38 25 30 25H-30Q-38 25-38 17Z" fill="url(#rim)" stroke="#8da9d2"/>
+  <rect x="-38" y="-34" width="76" height="54" rx="8" fill="url(#ceramic)" stroke="#8da9d2"/>
+  <rect x="-31" y="-27" width="62" height="39" rx="4" fill="#f1f7ff" stroke="#b5cbeb"/>
+  <path d="m-17-15 9 8-9 8M0 1h15" fill="none" stroke="#245fc9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-44 23H44Q43 30 36 30H-36Q-43 30-44 23Z" fill="url(#ceramic)" stroke="#8da9d2"/>
+ </g>
+ <g class="gateway" transform="translate(234 98)">
+  <g filter="url(#lift)">
+   <use href="#base" y="46"/>
+   <use href="#base" y="23"/>
+   <use href="#wall" fill="url(#edge)" stroke="#1f52cf"/>
+   <use href="#lid" fill="url(#cobalt)" stroke="#245fe7"/>
+   <use href="#lid" fill="none" stroke="#a3d3ff" transform="scale(.96)"/>
+   <path d="M-71 18l26 14" fill="none" stroke="#cde7ff" stroke-linecap="round" stroke-width="2.5"/>
+   <path d="m46 30 4-2m4-2 4-2m4-2 4-2" stroke="#c1eeff" stroke-width="3" stroke-linecap="round"/>
+   <g transform="matrix(1 .51 -1 .51 0 0)" stroke="#fff" stroke-width="4.6" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-19 0H-4Q2 0 2-6V-12Q2-16 7-16H19M-4 0Q2 0 2 6V12Q2 16 7 16H19"/>
+    <g fill="white" stroke="none"><circle cx="-20" r="5"/><circle cx="20" cy="-16" r="5"/><circle cx="20" cy="16" r="5"/></g>
+   </g>
+  </g>
+ </g>
+ <text x="57" y="198" text-anchor="middle">Client</text>
+ <text x="234" y="237" text-anchor="middle">Gateway</text>
+ <g class="peer" data-peer="orders-a"><use href="#instance" x="436" y="54"/><text x="481" y="59">orders-a</text></g>
+ <g class="peer" data-peer="orders-b"><use href="#instance" x="436" y="141"/><text x="481" y="146">orders-b</text></g>
+ <g class="peer" data-peer="orders-c"><use href="#instance" x="436" y="228"/><text x="481" y="233">orders-c</text></g>
+</svg>
+
+    <figcaption aria-live="polite" aria-atomic="true">
+     <code>GET /orders</code><span class="route-state">轮询负载均衡</span>
+    </figcaption>
+   </figure>
+  </div>
+  <nav class="exhibits" aria-label="网关实验"><a href="/gateway/architecture.html"><svg class="icon layers" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>网关架构</a><a href="/gateway/runtime.html"><svg class="icon terminal" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Nginx 与 OpenResty</a><a href="/gateway/playground.html"><svg class="icon route" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h1m-9 7h2a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3h1"/></svg>请求实验场</a><a href="/gateway/ai.html"><svg class="icon model" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M8 4.3l9 5V14"/></svg>AI 与 MCP 网关</a></nav>
+ </section>
  <section>
   <div class="section-head"><h2>最近文章</h2><a href="/archives/">全部文章 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
   <a class="story" href="/2025/08/27/%E5%8D%8F%E7%A8%8B%E3%80%81Lua%20%E9%98%9F%E5%88%97%E3%80%81%E5%B8%A6%E5%AE%BD%E6%89%93%E6%BB%A1/">
@@ -49,12 +145,13 @@
       <span>NGINX 如何根据客户端协议构造并返回响应</span><time datetime="2025-05-15">2025-05-15</time>
     </a>
  </section>
- <section id="works">
-  <h2>作品</h2>
-  <a class="project" href="/gateway/"><strong>Gateway Atlas</strong><span>动手试试网关的路由、鉴权与限流。</span></a>
+ <section class="other">
+  <h2>其他作品</h2>
   <a class="project" href="/hyrox/"><strong>乡村 Hyrox</strong><span>一款把乡间跑步和农活结合起来的小游戏。</span></a>
  </section>
-</div></main>
+</div>
+<script src="/gateway/exhibit/playground.js" defer></script>
+<script src="/assets/ink/preview.js" defer></script></main>
 <footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
 <dialog id="finder" aria-label="搜索文章">
  <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>

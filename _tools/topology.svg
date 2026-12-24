@@ -1,0 +1,76 @@
+<svg class="network" viewBox="0 0 558 272" role="img" aria-label="客户端通过网关轮询访问三个订单服务实例" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="ceramic" x2=".8" y2="1">
+   <stop stop-color="#fff"/><stop offset=".6" stop-color="#f6faff"/><stop offset="1" stop-color="#d2e3fb"/>
+  </linearGradient>
+  <linearGradient id="rim">
+   <stop stop-color="#b0c7e9"/><stop offset=".48" stop-color="#e2edff"/><stop offset=".52" stop-color="#9bb5e2"/><stop offset="1" stop-color="#dce8fa"/>
+  </linearGradient>
+  <linearGradient id="cobalt" x1="0" x2=".72" y2="1">
+   <stop stop-color="#76b8ff"/><stop offset=".48" stop-color="#367dfd"/><stop offset="1" stop-color="#174bd8"/>
+  </linearGradient>
+  <linearGradient id="edge">
+   <stop stop-color="#3466ed"/><stop offset=".48" stop-color="#578fff"/><stop offset=".52" stop-color="#163db8"/><stop offset="1" stop-color="#396af0"/>
+  </linearGradient>
+  <filter id="lift" x="-60%" y="-75%" width="220%" height="270%">
+   <feDropShadow dx="0" dy="9" stdDeviation="7" flood-color="#204aa3" flood-opacity=".19"/>
+  </filter>
+  <path id="lid" d="M-84-5 -10-43 Q0-48 10-43L84-5Q94 0 84 6L10 44Q0 49-10 44L-84 6Q-94 0-84-5Z"/>
+  <path id="wall" d="M-89 0V13Q-89 17-84 20L-10 58Q0 63 10 58L84 20Q89 17 89 13V0Z"/>
+  <g id="base">
+   <use href="#wall" fill="url(#rim)" stroke="#8ba6d3"/>
+   <use href="#lid" fill="url(#ceramic)" stroke="#90ace0"/>
+   <use href="#lid" transform="scale(.94)" fill="none" stroke="#fff" stroke-width="2"/>
+   <path d="m-70 18 28 14m-28-9 18 9" stroke="#6d90c4" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="m31 36v6m6-9v6m6-9v6m6-9v6m6-9v6m6-9v6" stroke="#587ab6" stroke-width="2"/>
+  </g>
+  <g id="server">
+   <path d="M-32-6V9Q-32 12-28 14L-5 26Q0 28 5 26L28 14Q32 12 32 9V-6" fill="url(#rim)" stroke="currentColor"/>
+   <path d="M-29-10-5-22Q0-24 5-22L29-10Q35-7 29-4L5 8Q0 10-5 8L-29-4Q-35-7-29-10Z" fill="url(#ceramic)" stroke="currentColor"/>
+   <path d="m-14-8 11 5m-5-8 11 5m-5-8 11 5" stroke="#96afd7" stroke-width="2.4" stroke-linecap="round"/>
+   <path d="m-25 4 15 8" stroke="#426699" stroke-linecap="round" stroke-width="3"/>
+   <circle cx="12" cy="10" r="2.2" fill="currentColor"/>
+   <circle cx="19" cy="6.5" r="2.2" fill="currentColor"/>
+  </g>
+  <g id="instance" filter="url(#lift)">
+   <use href="#server" y="8"/><use href="#server" y="-11"/>
+  </g>
+ </defs>
+ <g class="wires" stroke-linecap="round" fill="none" stroke-width="2">
+  <path class="trunk" d="M60 141H234"/>
+  <path class="branch" data-peer="orders-a" d="M234 141H325Q348 141 348 118V77Q348 54 371 54H436"/>
+  <path class="branch" data-peer="orders-b" d="M234 141H436"/>
+  <path class="branch" data-peer="orders-c" d="M234 141H325Q348 141 348 164V205Q348 228 371 228H436"/>
+ </g>
+ <g class="packets" fill="currentColor">
+  <circle cx="126" cy="141" r="4.3"/>
+  <circle id="outbound" visibility="hidden" r="6" stroke="white" stroke-width="2"/>
+ </g>
+ <g transform="translate(57 138)" filter="url(#lift)">
+  <path d="M-38-21Q-38-30-29-30H29Q38-30 38-21V17Q38 25 30 25H-30Q-38 25-38 17Z" fill="url(#rim)" stroke="#8da9d2"/>
+  <rect x="-38" y="-34" width="76" height="54" rx="8" fill="url(#ceramic)" stroke="#8da9d2"/>
+  <rect x="-31" y="-27" width="62" height="39" rx="4" fill="#f1f7ff" stroke="#b5cbeb"/>
+  <path d="m-17-15 9 8-9 8M0 1h15" fill="none" stroke="#245fc9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-44 23H44Q43 30 36 30H-36Q-43 30-44 23Z" fill="url(#ceramic)" stroke="#8da9d2"/>
+ </g>
+ <g class="gateway" transform="translate(234 98)">
+  <g filter="url(#lift)">
+   <use href="#base" y="46"/>
+   <use href="#base" y="23"/>
+   <use href="#wall" fill="url(#edge)" stroke="#1f52cf"/>
+   <use href="#lid" fill="url(#cobalt)" stroke="#245fe7"/>
+   <use href="#lid" fill="none" stroke="#a3d3ff" transform="scale(.96)"/>
+   <path d="M-71 18l26 14" fill="none" stroke="#cde7ff" stroke-linecap="round" stroke-width="2.5"/>
+   <path d="m46 30 4-2m4-2 4-2m4-2 4-2" stroke="#c1eeff" stroke-width="3" stroke-linecap="round"/>
+   <g transform="matrix(1 .51 -1 .51 0 0)" stroke="#fff" stroke-width="4.6" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-19 0H-4Q2 0 2-6V-12Q2-16 7-16H19M-4 0Q2 0 2 6V12Q2 16 7 16H19"/>
+    <g fill="white" stroke="none"><circle cx="-20" r="5"/><circle cx="20" cy="-16" r="5"/><circle cx="20" cy="16" r="5"/></g>
+   </g>
+  </g>
+ </g>
+ <text x="57" y="198" text-anchor="middle">Client</text>
+ <text x="234" y="237" text-anchor="middle">Gateway</text>
+ <g class="peer" data-peer="orders-a"><use href="#instance" x="436" y="54"/><text x="481" y="59">orders-a</text></g>
+ <g class="peer" data-peer="orders-b"><use href="#instance" x="436" y="141"/><text x="481" y="146">orders-b</text></g>
+ <g class="peer" data-peer="orders-c"><use href="#instance" x="436" y="228"/><text x="481" y="233">orders-c</text></g>
+</svg>

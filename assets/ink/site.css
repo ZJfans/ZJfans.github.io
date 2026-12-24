@@ -1,4 +1,13 @@
 :root {
+  --accent: #235de1;
+  --action: #2055cd;
+  --action-hover: #1648b5;
+  --sky: #edf4ff;
+  --panel-edge: #d7e3f6;
+  --wire: #a3bce3;
+  --grid: #83a1d34d;
+  --node: #8da8d5;
+  --diagram-label: #536b92;
   --paper: #fff;
   --ink: #212327;
   --muted: #555b64;
@@ -12,6 +21,15 @@
 }
 :root[data-theme=dark] {
   color-scheme: dark;
+  --accent: #93baff;
+  --action: #255cd8;
+  --action-hover: #356ae0;
+  --sky: #17253b;
+  --panel-edge: #2a405f;
+  --wire: #516c97;
+  --grid: #648ab44a;
+  --node: #8da9d7;
+  --diagram-label: #b8ccea;
   --paper: #17181a;
   --ink: #ecedef;
   --muted: #c2c5ca;
@@ -35,6 +53,7 @@ h1, h2, h3 { min-width: 0; line-height: 1.35; overflow-wrap: break-word }
 svg { display: block; flex-shrink: 0 }
 .icon { width: 1.25em; height: 1.25em }
 .wrap { width: min(800px, 90%); margin-inline: auto }
+body:has(.home) .wrap { width: min(1040px, 90%) }
 body:has(.reading) .wrap { width: min(1100px, 90%) }
 .skip { position: absolute; z-index: 3; background: var(--paper); padding: 12px; transform: translateY(-150%) }
 .skip:focus { transform: translateY(0) }
@@ -42,18 +61,70 @@ body:has(.reading) .wrap { width: min(1100px, 90%) }
 .contact, .contact a, .filters, .post-metas, .tags, dialog form, .tools button,
 dialog button { display: flex; align-items: center }
 .bar { min-height: 76px; gap: 26px; border-bottom: 1px solid var(--line) }
-.brand { margin-right: auto; font-weight: 650; font-size: 21px; letter-spacing: -.6px }
-.bar nav { gap: 28px; font-size: 15px; color: var(--muted) }
+.brand { display: flex; align-items: center; gap: 9px; margin-right: auto; font-weight: 650; font-size: 21px; letter-spacing: -.6px }
+.brand::before { content: ""; width: 30px; height: 30px; background: url(mark.svg) center / contain no-repeat }
+.bar nav { gap: 32px; font-size: 15px; color: var(--muted) }
 .bar nav a { padding-block: 12px }
-.bar nav [aria-current] { color: var(--ink); font-weight: 650 }
-.tools { gap: 2px; margin-right: -9px; color: var(--muted) }
+.bar nav [aria-current] { color: var(--accent); font-weight: 600 }
+.tools { gap: 4px; margin-right: -9px; color: var(--muted) }
 .tools button, dialog button { width: 38px; height: 40px; justify-content: center; font-size: 15px }
+.tools::before { content: ""; height: 17px; border-left: 1px solid var(--line); margin-right: 12px }
 .tools button:hover, dialog button:hover { color: var(--ink) }
 .sun, [data-theme=dark] .moon { display: none }
 [data-theme=dark] .sun { display: block }
-.intro { margin-block: 56px 50px }
-.intro h1 { font-size: 34px; font-weight: 650 }
-.intro p { color: var(--muted); margin-top: 12px; line-height: 1.85 }
+.intro { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 24px; margin-block: 48px 34px }
+.identity, .profile, .demo-actions, .demo-actions a, .demo-actions button, .exhibits a,
+.topology figcaption { display: flex; align-items: center }
+.identity { gap: 18px }
+.identity h1 { font-size: 36px; letter-spacing: -.03em; font-weight: 680 }
+.identity span { border-left: 1px solid var(--panel-edge); padding-left: 18px; line-height: 1.2; color: var(--muted); font-size: 17px }
+.intro p { color: var(--muted); line-height: 1.85; grid-column: 1 }
+.profile { justify-self: end; grid-area: 1 / 2 / 3 / 3; gap: 8px; font-size: 15px; font-weight: 550; padding: 8px 0 }
+.profile svg { width: 20px; height: 20px }
+#works { border-radius: 18px; border: 1px solid var(--panel-edge); margin-bottom: 46px; overflow: clip }
+.feature { position: relative; display: grid; grid-template-columns: 44% minmax(0, 56%); align-items: center; background: linear-gradient(105deg,var(--tint) -35%,var(--sky) 80%) }
+.feature::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: radial-gradient(circle, var(--grid) 1px, transparent 1.3px) 0 0 / 17px 17px;
+  mask-image: linear-gradient(90deg,transparent 31%, black 73%);
+}
+.copy-block { position: relative; padding: 42px 4% 42px 10% }
+#atlas-title { font-size: clamp(36px, 3.45vw, 46px); font-weight: 700; line-height: 1.14; letter-spacing: -.045em; color: var(--ink) }
+.copy-block p { font-size: 16px; line-height: 1.9; color: var(--muted); margin: 17px 0 28px; max-width: 23em; text-wrap: balance }
+.demo-actions { gap: 12px; flex-wrap: wrap }
+.demo-actions a, .demo-actions button { gap: 9px; font-size: 15px; font-weight: 550; padding: 0 19px; height: 44px; border-radius: 8px; justify-content: center; transition: background .15s }
+.demo-actions a { color: white; background: var(--action); box-shadow: 0 2px 4px #204ea21a }
+.demo-actions a:hover { background: var(--action-hover) }
+.demo-actions button { color: var(--ink); background: var(--paper); border: 1px solid var(--panel-edge) }
+.demo-actions button[hidden] { display: none }
+.demo-actions button:hover { color: var(--accent); border-color: currentColor }
+.demo-actions button[aria-disabled=true] { cursor: progress; color: var(--pale) }
+.demo-actions .play { width: 16px; height: 16px; fill: currentColor }
+.topology { position: relative; min-width: 0; margin: 18px 5% 23px 0 }
+.network { width: 100%; height: auto; overflow: visible }
+.network text { fill: var(--diagram-label); font: 500 14.5px var(--mono) }
+.peer { color: var(--node) }
+.wires { stroke: var(--wire) }
+.packets, .peer.selected { color: var(--accent) }
+.peer.selected text { fill: var(--accent); font-weight: bold }
+.branch.selected, .trunk { stroke: var(--accent); stroke-width: 2.5 }
+.branch { transition: stroke .2s }
+.topology figcaption { gap: 12px; justify-content: center; min-height: 24px; margin-top: -6px; font-size: 13px; color: var(--diagram-label) }
+.topology code { font: 600 14px var(--mono); color: var(--accent) }
+.route-state { display: inline-flex; align-items: center; gap: 12px; font-family: var(--mono) }
+.route-state::before { content: ""; height: 12px; border-left: 1px solid var(--wire) }
+.exhibits { display: grid; grid-template-columns: 1fr 1.35fr 1fr 1.15fr; border-top: 1px solid var(--panel-edge) }
+.exhibits a { justify-content: center; gap: 10px; font-size: 15px; font-weight: 500; padding-block: 20px; position: relative }
+.exhibits a:hover { background: var(--tint); color: var(--accent) }
+.exhibits a + a::before { content: ""; position: absolute; height: 19px; left: 0; border-left: 1px solid var(--line) }
+.exhibits svg { color: var(--accent); width: 20px; height: 20px }
+.home .section-head { margin-bottom: 14px }
+.home .section-head a { color: var(--blue) }
+.home .story { padding-block: 16px }
+.home .story span { font-weight: 500; font-size: 17px }
+.other { margin-top: 44px }
 .home h2, .listing h2 { font-size: 21px; font-weight: 630 }
 .section-head { justify-content: space-between; gap: 16px; margin-bottom: 12px; flex-wrap: wrap }
 .section-head a { gap: 6px; font-size: 14px; color: var(--muted) }
@@ -64,8 +135,6 @@ dialog button { display: flex; align-items: center }
 .story + .story, .project + .project { border-top: 1px solid var(--line) }
 .story span { overflow-wrap: anywhere; font-size: 16px }
 .story time { color: var(--pale); margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap }
-#works { margin-top: 46px }
-#works h2 { margin-bottom: 10px }
 .project strong { flex: 0 0 136px; font-size: 16px; font-weight: 550 }
 .project span { font-size: 15px; color: var(--muted) }
 .bottom { border-top: 1px solid var(--line); margin-top: 60px; padding-block: 24px; color: var(--muted); font-size: 14px; gap: 24px }
@@ -139,22 +208,53 @@ dialog.zoom { width: fit-content; margin: auto; border-radius: 6px }
   .reading aside { order: -1; position: static; max-height: 38vh; width: 100% }
   .reading summary { margin-bottom: 0 }
 }
+@media (max-width: 930px) {
+  .feature { grid-template-columns: 45% minmax(0, 55%) }
+  .copy-block { padding: 34px 0 34px 8% }
+  .copy-block p { font-size: 15px }
+  .demo-actions a, .demo-actions button { padding-inline: 14px; font-size: 14px }
+  .exhibits a { font-size: 14px; gap: 7px }
+  .network text { font-size: 16px }
+}
+@media (max-width: 760px) {
+  .intro { gap: 10px 8px; margin: 32px 0 26px }
+  .intro p { grid-column: 1 / -1; font-size: 15px }
+  .identity { gap: 12px }
+  .identity h1 { font-size: 29px }
+  .identity span { font-size: 14px; padding-left: 12px }
+  .profile { grid-area: 1 / 2; font-size: 14px; gap: 6px }
+  .feature { grid-template-columns: minmax(0, 1fr) }
+  .feature::before { mask-image: linear-gradient(transparent 36%, black 82%) }
+  .copy-block { padding: 28px 7% 0 }
+  .copy-block p { margin: 12px 0 19px; max-width: 32em; line-height: 1.75 }
+  #atlas-title { font-size: clamp(30px, 6.8vw, 38px) }
+  #works { border-radius: 14px; margin-bottom: 34px }
+  .topology { width: min(94%, 480px); margin: 16px auto 20px }
+  .network text { font-size: 17px; letter-spacing: -.6px }
+  .topology figcaption { margin-top: 3px; font-size: 12px }
+  .topology code { font-size: 13px }
+  .exhibits { grid-template-columns: 44% 56% }
+  .exhibits a { padding: 14px 0 14px 4vw; justify-content: start }
+  .exhibits a:nth-child(3)::before { display: none }
+  .exhibits a:nth-child(n+3) { border-top: 1px solid var(--line) }
+  .home .story span { font-size: 16px }
+  .home .section-head { margin-bottom: 6px }
+}
 @media (max-width: 640px) {
   .bar { min-height: 62px; gap: 14px }
   .brand { font-size: 18px }
   .bar nav { gap: 15px; font-size: 14px }
   .tools { gap: 0 }
   .tools button { width: 34px; font-size: 14px }
-  .intro { margin-block: 36px }
-  .intro h1 { font-size: 28px }
-  .intro p { font-size: 15px; margin-top: 10px }
+  .brand { gap: 6px }
+  .brand::before { width: 23px; height: 23px }
+  .tools::before { display: none }
   .home h2, .listing h2 { font-size: 19px }
   .section-head { margin-bottom: 6px }
   .story { gap: 12px; padding: 13px 0 }
   .story span, .intro p { text-wrap: balance }
   .story time { font-size: 12px }
-  #works { margin-top: 32px }
-  #works h2 { margin-bottom: 6px }
+  .other { margin-top: 30px }
   .project { display: block; padding: 12px 0 }
   .project span { display: block; margin-top: 3px; font-size: 14px }
   .bottom { margin-top: 36px; padding-block: 16px; gap: 18px }
@@ -165,6 +265,15 @@ dialog.zoom { width: fit-content; margin: auto; border-radius: 6px }
 }
 @media (max-width: 380px) {
   .bar { gap: 7px }
+  .brand::before { display: none }
+  .identity { gap: 8px }
+  .identity span { padding-left: 8px; font-size: 13px }
+  .profile { font-size: 13px }
+  .demo-actions { gap: 8px }
+  .demo-actions a, .demo-actions button { padding-inline: 10px; gap: 6px }
+  .copy-block { padding-inline: 6% }
+  .exhibits a { padding-left: 3vw; font-size: 12px; gap: 5px }
+  .exhibits svg { width: 17px; height: 17px }
   .bar nav { gap: 10px }
   .tools button { width: 32px }
   .story { display: block }

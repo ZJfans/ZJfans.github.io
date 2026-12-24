@@ -20,6 +20,11 @@ ICONS = {
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
     "close": '<path d="M5 5l14 14M5 19 19 5"/>',
     "right": '<path d="M3 12h17m-7-7 7 7-7 7"/>',
+    "play": '<path d="M6.5 4.5 19 12 6.5 19.5Z"/>',
+    "layers": '<path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+    "terminal": '<rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>',
+    "route": '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h1m-9 7h2a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3h1"/>',
+    "model": '<path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M8 4.3l9 5V14"/>',
     "up": '<path d="M12 21V4m-7 7 7-7 7 7"/>',
     "mail": '<rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/>',
     "github": '<path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/>',
@@ -156,22 +161,52 @@ def write_post(p, prev, following):
 
 
 def home(posts):
+    topology = (ROOT / "_tools/topology.svg").read_text(encoding="utf-8")
+    exhibits = [
+        ("architecture", "layers", "网关架构"),
+        ("runtime", "terminal", "Nginx 与 OpenResty"),
+        ("playground", "route", "请求实验场"),
+        ("ai", "model", "AI 与 MCP 网关"),
+    ]
+    links = "".join(f'<a href="/gateway/{slug}.html">{icon(symbol)}{label}</a>'
+                    for slug, symbol, label in exhibits)
     page("index.html", "", f"""
 <div class="wrap home">
  <header class="intro">
-  <h1>张三疯</h1>
-  <p>我做网关开发，在这里记录 Nginx 和 OpenResty 的实现细节与排障过程。</p>
+  <div class="identity"><h1>张三疯</h1><span>网关开发工程师</span></div>
+  <p>我用 Nginx 和 OpenResty 开发网关，也在这里分享技术实践和排障笔记。</p>
+  <a href="{GITHUB}" class="profile">{icon('github')} GitHub</a>
  </header>
+ <section id="works" aria-labelledby="atlas-title">
+  <div class="feature">
+   <div class="copy-block">
+    <h2 id="atlas-title">Gateway Atlas</h2>
+    <p>我把路由、鉴权和限流做成了交互实验。连续发送几次请求，看看三个实例如何轮流响应。</p>
+    <div class="demo-actions">
+     <a href="/gateway/">进入实验室 {icon('right')}</a>
+     <button type="button" id="send-request" hidden>{icon('play')} 模拟请求</button>
+    </div>
+   </div>
+   <figure class="topology">
+    {topology}
+    <figcaption aria-live="polite" aria-atomic="true">
+     <code>GET /orders</code><span class="route-state">轮询负载均衡</span>
+    </figcaption>
+   </figure>
+  </div>
+  <nav class="exhibits" aria-label="网关实验">{links}</nav>
+ </section>
  <section>
   <div class="section-head"><h2>最近文章</h2><a href="/archives/">全部文章 {icon('right')}</a></div>
   {rows(posts[:5])}
  </section>
- <section id="works">
-  <h2>作品</h2>
-  <a class="project" href="/gateway/"><strong>Gateway Atlas</strong><span>动手试试网关的路由、鉴权与限流。</span></a>
+ <section class="other">
+  <h2>其他作品</h2>
   <a class="project" href="/hyrox/"><strong>乡村 Hyrox</strong><span>一款把乡间跑步和农活结合起来的小游戏。</span></a>
  </section>
-</div>""", "首页")
+</div>
+<script src="/gateway/exhibit/playground.js" defer></script>
+<script src="{ASSETS}preview.js" defer></script>""", "首页")
 
 
 def archives(posts):
