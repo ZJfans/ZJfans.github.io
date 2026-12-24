@@ -11,9 +11,8 @@
 <meta property="og:description" content="网关开发工程师，专注于 Nginx 与 OpenResty。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zjfans.github.io/">
-<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
 <link rel="icon" href="/assets/ink/mark.svg">
-<link rel="preload" href="/assets/ink/signature.woff2" as="font" type="font/woff2" crossorigin>
+
 <script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
 <link rel="stylesheet" href="/assets/ink/site.css">
 <script defer src="/assets/ink/site.js"></script>
@@ -22,8 +21,8 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
-  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
-  <nav aria-label="主导航"><a href="/" aria-current="page">首页</a><a href="/#works">作品</a><a href="/archives/">文章</a><a href="/about/">关于</a></nav>
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav aria-label="主导航"><a href="/" aria-current="page">首页</a><a href="/archives/">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
   <div class="tools">
    <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
    <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
@@ -31,45 +30,29 @@
  </div>
 </header>
 <main id="main">
-<section class="hero">
- <img class="landscape" src="/assets/ink/river.webp" fetchpriority="high" alt="" width="2172" height="724">
- <div class="wrap intro">
-  <p class="hello">你好，我是</p>
-  <h1>张三疯<span class="seal" aria-hidden="true">张杰</span></h1>
-  <p class="bio">网关开发工程师，专注于 Nginx 与 OpenResty。</p>
-  <div class="actions">
-   <a class="primary" href="/archives/">阅读文章 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
-   <a class="secondary" href="https://github.com/ZJfans"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg> GitHub</a>
-  </div>
- </div>
-</section>
-<div class="wrap">
- <section class="section" id="works">
-  <h2>精选作品</h2>
-  <div class="works">
-   <a class="piece atlas" href="/gateway/">
-    <img src="/assets/ink/atlas.webp" alt="" width="1984" height="792">
-    <h3>Gateway Atlas</h3><p>交互式网关架构实验室</p><span>进入展区 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
-   </a>
-   <a class="piece runner" href="/hyrox/">
-    <img src="/assets/ink/run.webp" alt="" width="1984" height="792">
-    <h3>乡村 Hyrox</h3><p>田间跑酷与农活挑战</p><span>开始游戏 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
-   </a>
-  </div>
- </section>
- <section class="section recent">
+<div class="wrap home">
+ <header class="intro">
+  <h1>张三疯</h1>
+  <p>我做网关开发，在这里记录 Nginx 和 OpenResty 的实现细节与排障过程。</p>
+ </header>
+ <section>
   <div class="section-head"><h2>最近文章</h2><a href="/archives/">全部文章 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
   <a class="story" href="/2025/08/27/%E5%8D%8F%E7%A8%8B%E3%80%81Lua%20%E9%98%9F%E5%88%97%E3%80%81%E5%B8%A6%E5%AE%BD%E6%89%93%E6%BB%A1/">
-      <time datetime="2025-08-27">2025.08.27</time>
-      <strong>协程、Lua 队列、带宽打满</strong><span>openresty</span><svg class="icon out" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="story" href="/2025/06/08/%E7%83%AD%E6%9B%B4%E6%96%B0-%E5%8A%A8%E6%80%81%E8%B7%AF%E7%94%B1/">
-      <time datetime="2025-06-08">2025.06.08</time>
-      <strong>热更新-动态路由</strong><span>nginx</span><svg class="icon out" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="story" href="/2025/05/26/nginx%E5%9F%9F%E5%90%8D%E8%A7%A3%E6%9E%90%E5%8E%9F%E7%90%86/">
-      <time datetime="2025-05-26">2025.05.26</time>
-      <strong>openresty-域名解析</strong><span>nginx</span><svg class="icon out" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="story" href="/2025/05/17/%E7%BD%91%E5%85%B3%E6%94%AF%E6%8C%81redis%E5%93%A8%E5%85%B5/">
-      <time datetime="2025-05-17">2025.05.17</time>
-      <strong>在OpenResty中实现Redis Sentinel支持</strong><span>openresty</span><svg class="icon out" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="story" href="/2025/05/15/NGINX%20%E5%A6%82%E4%BD%95%E6%A0%B9%E6%8D%AE%E5%8D%8F%E8%AE%AE%E6%9E%84%E9%80%A0%E5%B9%B6%E8%BF%94%E5%9B%9E%E5%93%8D%E5%BA%94/">
-      <time datetime="2025-05-15">2025.05.15</time>
-      <strong>NGINX 如何根据客户端协议构造并返回响应</strong><span>nginx</span><svg class="icon out" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <span>协程、Lua 队列、带宽打满</span><time datetime="2025-08-27">2025-08-27</time>
+    </a><a class="story" href="/2025/06/08/%E7%83%AD%E6%9B%B4%E6%96%B0-%E5%8A%A8%E6%80%81%E8%B7%AF%E7%94%B1/">
+      <span>热更新-动态路由</span><time datetime="2025-06-08">2025-06-08</time>
+    </a><a class="story" href="/2025/05/26/nginx%E5%9F%9F%E5%90%8D%E8%A7%A3%E6%9E%90%E5%8E%9F%E7%90%86/">
+      <span>openresty-域名解析</span><time datetime="2025-05-26">2025-05-26</time>
+    </a><a class="story" href="/2025/05/17/%E7%BD%91%E5%85%B3%E6%94%AF%E6%8C%81redis%E5%93%A8%E5%85%B5/">
+      <span>在OpenResty中实现Redis Sentinel支持</span><time datetime="2025-05-17">2025-05-17</time>
+    </a><a class="story" href="/2025/05/15/NGINX%20%E5%A6%82%E4%BD%95%E6%A0%B9%E6%8D%AE%E5%8D%8F%E8%AE%AE%E6%9E%84%E9%80%A0%E5%B9%B6%E8%BF%94%E5%9B%9E%E5%93%8D%E5%BA%94/">
+      <span>NGINX 如何根据客户端协议构造并返回响应</span><time datetime="2025-05-15">2025-05-15</time>
+    </a>
+ </section>
+ <section id="works">
+  <h2>作品</h2>
+  <a class="project" href="/gateway/"><strong>Gateway Atlas</strong><span>动手试试网关的路由、鉴权与限流。</span></a>
+  <a class="project" href="/hyrox/"><strong>乡村 Hyrox</strong><span>一款把乡间跑步和农活结合起来的小游戏。</span></a>
  </section>
 </div></main>
 <footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>

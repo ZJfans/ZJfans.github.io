@@ -11,7 +11,6 @@
 <meta property="og:description" content="前言Cookie 是一种用于在 Web 浏览器和 Web 服务器之间传递信息的机制，具有多种属性。经常会有安全测试不了解 Cookie 的属性，而认为某个属性是漏洞，最常见的就是 secure，作者就见过很几次漏洞报告，认为 HTTP 协议下，Cookie 的 secure 为 false 是一个安全漏洞，这其实是测试没有理解 secure 的真正作用。那么阅读本文你将得到以下几个问题的答案 1、">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zjfans.github.io/2024/04/12/Cookie%E5%B1%9E%E6%80%A7%E4%B9%8Bsecure%E3%80%81httponly/">
-<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
 <link rel="icon" href="/assets/ink/mark.svg">
 <link rel="stylesheet" href="/css/highlight.css" id="syntax">
 <script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
@@ -22,8 +21,8 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
-  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
-  <nav aria-label="主导航"><a href="/">首页</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/archives/" aria-current="page">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
   <div class="tools">
    <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
    <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>

@@ -11,7 +11,6 @@
 <meta property="og:description" content="1、问题根据现场描述，隔几天就会出现nginx无法访问的情况，场景为正常使用状态，出现异常时，日志报大量  ngx_slab_free() : chunk is already free的错误，出现core dump，进程会不端重新拉起，不断core。此情况下，需要重启nginx才能恢复正常。 现场使用了访问控制功能，其中配置了几百条对客户端ip的访问控制规则。 2、现象分析1、调试core，首先">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zjfans.github.io/2024/07/30/%E4%B8%80%E6%AC%A1ngx_slab%E5%86%85%E5%AD%98%E6%B3%84%E9%9C%B2%E9%97%AE%E9%A2%98/">
-<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
 <link rel="icon" href="/assets/ink/mark.svg">
 <link rel="stylesheet" href="/css/highlight.css" id="syntax">
 <script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
@@ -22,8 +21,8 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
-  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
-  <nav aria-label="主导航"><a href="/">首页</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/archives/" aria-current="page">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
   <div class="tools">
    <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
    <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>

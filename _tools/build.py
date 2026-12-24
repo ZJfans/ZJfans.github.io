@@ -21,7 +21,6 @@ ICONS = {
     "close": '<path d="M5 5l14 14M5 19 19 5"/>',
     "right": '<path d="M3 12h17m-7-7 7 7-7 7"/>',
     "up": '<path d="M12 21V4m-7 7 7-7 7 7"/>',
-    "out": '<path d="M5 19 19 5M6 5h13v13"/>',
     "mail": '<rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/>',
     "github": '<path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/>',
 }
@@ -42,7 +41,7 @@ def url_for(path):
 
 
 def page(path, title, body, section="文章", desc=INTRO, article=False):
-    items = [("首页", "/"), ("作品", "/#works"), ("文章", "/archives/"), ("关于", "/about/")]
+    items = [("首页", "/"), ("文章", "/archives/"), ("作品", "/#works"), ("关于", "/about/")]
     nav = ""
     for label, href in items:
         current = ' aria-current="page"' if label == section else ""
@@ -50,7 +49,6 @@ def page(path, title, body, section="文章", desc=INTRO, article=False):
     title = escape(title + " | 张三疯" if title else "张三疯的个人网站 | ZJfans")
     canonical = HOST + url_for(path)
     styles = '<link rel="stylesheet" href="/css/highlight.css" id="syntax">' if article else ""
-    preload = f'<link rel="preload" href="{ASSETS}signature.woff2" as="font" type="font/woff2" crossorigin>' if section in ["首页", "关于"] else ""
     write(path, f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -64,9 +62,8 @@ def page(path, title, body, section="文章", desc=INTRO, article=False):
 <meta property="og:description" content="{escape(desc)}">
 <meta property="og:type" content="{'article' if article else 'website'}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{HOST}{ASSETS}river.webp">
 <link rel="icon" href="{ASSETS}mark.svg">
-{preload}{styles}
+{styles}
 <script>try {{ if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" }} catch {{}}</script>
 <link rel="stylesheet" href="{ASSETS}site.css">
 <script defer src="{ASSETS}site.js"></script>
@@ -75,7 +72,7 @@ def page(path, title, body, section="文章", desc=INTRO, article=False):
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
-  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="{ASSETS}mark.svg" alt="" width="44" height="36">ZJfans</a>
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
   <nav aria-label="主导航">{nav}</nav>
   <div class="tools">
    <button id="search" aria-label="搜索文章" title="搜索文章 ( / )">{icon('search')}</button>
@@ -127,8 +124,8 @@ def load_post(file):
 
 def rows(posts):
     return "".join(f"""<a class="story" href="{p.url}">
-      <time datetime="{p.date[:10]}">{p.date[:10].replace('-', '.')}</time>
-      <strong>{escape(p.title)}</strong><span>{escape(p.tags[0][0]) if p.tags else ''}</span>{icon('out')}</a>""" for p in posts)
+      <span>{escape(p.title)}</span><time datetime="{p.date[:10]}">{p.date[:10]}</time>
+    </a>""" for p in posts)
 
 
 def byline(p):
@@ -160,35 +157,19 @@ def write_post(p, prev, following):
 
 def home(posts):
     page("index.html", "", f"""
-<section class="hero">
- <img class="landscape" src="{ASSETS}river.webp" fetchpriority="high" alt="" width="2172" height="724">
- <div class="wrap intro">
-  <p class="hello">你好，我是</p>
-  <h1>张三疯<span class="seal" aria-hidden="true">张杰</span></h1>
-  <p class="bio">{INTRO}</p>
-  <div class="actions">
-   <a class="primary" href="/archives/">阅读文章 {icon('right')}</a>
-   <a class="secondary" href="{GITHUB}">{icon('github')} GitHub</a>
-  </div>
- </div>
-</section>
-<div class="wrap">
- <section class="section" id="works">
-  <h2>精选作品</h2>
-  <div class="works">
-   <a class="piece atlas" href="/gateway/">
-    <img src="{ASSETS}atlas.webp" alt="" width="1984" height="792">
-    <h3>Gateway Atlas</h3><p>交互式网关架构实验室</p><span>进入展区 {icon('right')}</span>
-   </a>
-   <a class="piece runner" href="/hyrox/">
-    <img src="{ASSETS}run.webp" alt="" width="1984" height="792">
-    <h3>乡村 Hyrox</h3><p>田间跑酷与农活挑战</p><span>开始游戏 {icon('right')}</span>
-   </a>
-  </div>
- </section>
- <section class="section recent">
+<div class="wrap home">
+ <header class="intro">
+  <h1>张三疯</h1>
+  <p>我做网关开发，在这里记录 Nginx 和 OpenResty 的实现细节与排障过程。</p>
+ </header>
+ <section>
   <div class="section-head"><h2>最近文章</h2><a href="/archives/">全部文章 {icon('right')}</a></div>
   {rows(posts[:5])}
+ </section>
+ <section id="works">
+  <h2>作品</h2>
+  <a class="project" href="/gateway/"><strong>Gateway Atlas</strong><span>动手试试网关的路由、鉴权与限流。</span></a>
+  <a class="project" href="/hyrox/"><strong>乡村 Hyrox</strong><span>一款把乡间跑步和农活结合起来的小游戏。</span></a>
  </section>
 </div>""", "首页")
 

@@ -11,7 +11,6 @@
 <meta property="og:description" content="网络 IO 与 epoll 深入分析本文深入分析 Linux 内核网络数据接收流程、socket 机制、惊群效应及其解决方案，以及 epoll 的实现原理和 Nginx 的 IO 复用实践。  1、内核如何接收网络数据不同主机通过网卡进行数据交互。网卡将电磁波转换为模拟信号，再转换为数字信号，最后由 OSI 模型逐层传递到应用层，变成应用程序可以处理的数据。本节从接收到数字信号开始分析数据的流转过">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zjfans.github.io/2024/11/29/%E7%BD%91%E7%BB%9CIO/">
-<meta property="og:image" content="https://zjfans.github.io/assets/ink/river.webp">
 <link rel="icon" href="/assets/ink/mark.svg">
 <link rel="stylesheet" href="/css/highlight.css" id="syntax">
 <script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
@@ -22,8 +21,8 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
-  <a class="brand" href="/" aria-label="ZJfans 首页"><img src="/assets/ink/mark.svg" alt="" width="44" height="36">ZJfans</a>
-  <nav aria-label="主导航"><a href="/">首页</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/archives/" aria-current="page">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
   <div class="tools">
    <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
    <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
