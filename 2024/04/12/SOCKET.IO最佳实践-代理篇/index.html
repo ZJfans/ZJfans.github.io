@@ -6,26 +6,39 @@
 <title>SOCKET.IO最佳实践-代理篇 | 张三疯</title>
 <meta name="description" content="前言：在传统的轮询中，客户端定期向服务器发送请求，询问是否有新的数据可用。这会导致很多不必要的空请求，尤其是在没有新数据可用的时候。而且如果使用的是HTTP/1.0版本，每个请求/响应都需要打开一个新连接，考虑到连接的建立、关闭、TCP慢启动机制等因素，这是一个很大的开销。因此HTTP/1.1引入了2个头部:Connection头部和Upgrade头部，用于协议升级。">
 <meta name="author" content="张三疯">
+<meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://zjfans.github.io/2024/04/12/SOCKET.IO%E6%9C%80%E4%BD%B3%E5%AE%9E%E8%B7%B5-%E4%BB%A3%E7%90%86%E7%AF%87/">
 <meta property="og:title" content="SOCKET.IO最佳实践-代理篇 | 张三疯">
 <meta property="og:description" content="前言：在传统的轮询中，客户端定期向服务器发送请求，询问是否有新的数据可用。这会导致很多不必要的空请求，尤其是在没有新数据可用的时候。而且如果使用的是HTTP/1.0版本，每个请求/响应都需要打开一个新连接，考虑到连接的建立、关闭、TCP慢启动机制等因素，这是一个很大的开销。因此HTTP/1.1引入了2个头部:Connection头部和Upgrade头部，用于协议升级。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zjfans.github.io/2024/04/12/SOCKET.IO%E6%9C%80%E4%BD%B3%E5%AE%9E%E8%B7%B5-%E4%BB%A3%E7%90%86%E7%AF%87/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/crystal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="张三疯的技术笔记">
 <link rel="icon" href="/assets/ink/mark.svg">
 <link rel="stylesheet" href="/css/highlight.css" id="syntax">
-<script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
-<link rel="stylesheet" href="/assets/ink/site.css">
-<script defer src="/assets/ink/site.js"></script>
+<script src="/assets/ink/style.js?v=4"></script>
+<link rel="stylesheet" href="/assets/ink/site.css?v=4">
+<script defer src="/assets/ink/site.js?v=4"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
   <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
-  <nav aria-label="主导航"><a href="/">首页</a><a href="/archives/" aria-current="page">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
+  <nav id="navigation" aria-label="主导航"><a href="/">首页</a><a href="/ai-gateway/">AI 网关</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
   <div class="tools">
-   <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
-   <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+   <button id="search" aria-label="搜索文章和项目" title="搜索文章 ( / 或 ⌘K )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <a class="social" href="https://github.com/ZJfans" aria-label="张三疯的 GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg></a>
+   <div class="style-menu">
+    <button id="theme" aria-label="切换网站风格" title="切换网站风格" aria-expanded="false" aria-controls="styles"><svg class="icon palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
+    <div id="styles" role="group" aria-label="网站风格" hidden>
+     <button value="crystal"><i></i>透光<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="midnight"><i></i>深空<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="ink"><i></i>青山<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+    </div>
+   </div>
+   <button id="nav-toggle" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
   </div>
  </div>
 </header>
@@ -33,6 +46,7 @@
 <div class="wrap reading">
  <article>
   <a class="back" href="/archives/">全部文章</a>
+
   <h1 id="seo-header">SOCKET.IO最佳实践-代理篇</h1>
   <div class="post-metas"><time datetime="2024-04-12 09:41">2024-04-12</time><a href="/tags/nginx/">#nginx</a><a href="/tags/websocket/">#websocket</a><a href="/tags/socket-io/">#socket.io</a></div>
   <div class="markdown-body">
@@ -233,14 +247,14 @@
 <p>5、这个架构其实我们已经很熟了，上面也有例子，F5配置websocket协议升级，HSIAR配置会话保持+websocket协议升级即可，但是F5支不支持websocket呢？有版本限制，且配置比较复杂，客户不想研究，那么直接将7层负载变为4层负载，这样问题就解决了。</p>
 </div>
   <p class="license">作者 <a href="/about/">张三疯</a>　本文采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可协议。</p>
-  <div class="adjacent"><a href="/2024/04/12/ssl%E5%8F%8C%E5%90%91%E9%AA%8C%E8%AF%81%E2%80%94%20ssl_verify_depth%E7%9A%84%E4%BD%9C%E7%94%A8/"><small>上一篇</small>ssl双向验证— ssl_verify_depth的作用</a><a href="/2024/04/12/openresty---lua%E8%B0%83%E7%94%A8c%E5%8E%9F%E7%90%86%E5%88%86%E6%9E%90/"><small>下一篇</small>openresty---lua调用c原理分析</a></div>
+  <div class="adjacent"><a href="/2024/04/12/nginx%E7%9A%84reuseport%E7%89%B9%E6%80%A7%E5%88%86%E6%9E%90/"><small>上一篇</small>nginx的reuseport特性分析</a><a href="/2024/04/12/Cookie%E5%B1%9E%E6%80%A7%E4%B9%8Bsecure%E3%80%81httponly/"><small>下一篇</small>Cookie属性之secure、httponly</a></div>
   <section id="comments"><h2>评论</h2><div class="giscus"></div></section>
  </article>
  <aside><details open><summary>本文目录</summary><a class="h2" href="#%E5%89%8D%E8%A8%80%EF%BC%9A">前言：</a><a class="h2" href="#1%E3%80%81HTTP-%E9%95%BF%E8%BD%AE%E8%AF%A2%EF%BC%9A">1、HTTP 长轮询：</a><a class="h2" href="#2%E3%80%81Socket-io">2、Socket.io</a><a class="h3" href="#2-1%E3%80%81%E4%BC%9A%E8%AF%9Did">2.1、会话id</a><a class="h3" href="#2-2%E3%80%81socket-io%E9%9B%86%E7%BE%A4">2.2、socket.io集群</a><a class="h2" href="#3%E3%80%81websocket">3、websocket</a><a class="h3" href="#3-1%E3%80%81socket-io%E5%8D%87%E7%BA%A7websocket%E7%9A%84%E8%BF%87%E7%A8%8B">3.1、socket.io升级websocket的过程</a><a class="h3" href="#3-2%E3%80%81%E6%AD%A4websocket%E9%9D%9E%E5%B8%B8%E8%A7%84%E7%9A%84websocket">3.2、此websocket非常规的websocket</a><a class="h2" href="#4%E3%80%81%E4%BB%A3%E7%90%86">4、代理</a><a class="h3" href="#1%E3%80%81socket-io%E4%B8%BA%E5%8D%95%E8%8A%82%E7%82%B9">1、socket.io为单节点</a><a class="h3" href="#2%E3%80%81socket-io%E5%A4%9A%E8%8A%82%E7%82%B9">2、socket.io多节点</a><a class="h2" href="#5%E3%80%81%E9%97%AE%E9%A2%98%E8%A7%A3%E7%AD%94">5、问题解答</a><a class="h2" href="#6%E3%80%81socket-io%E9%9B%86%E7%BE%A4%E5%90%8C%E6%AD%A5">6、socket.io集群同步</a><a class="h2" href="#7%E3%80%81sticky-%E5%93%88%E5%B8%8C-%E4%B8%80%E8%87%B4%E6%80%A7%E5%93%88%E5%B8%8C">7、sticky&amp;&amp;哈希 &amp;&amp; 一致性哈希</a><a class="h3" href="#1%E3%80%81%E4%B8%8D%E8%83%BD%E4%BD%BF%E7%94%A8ip-hash%EF%BC%8C%E8%A6%81%E4%BD%BF%E7%94%A8hash">1、不能使用ip_hash，要使用hash</a><a class="h2" href="#8%E3%80%81%E5%AE%9E%E9%99%85%E9%97%AE%E9%A2%98">8、实际问题</a><a class="h3" href="#1%E3%80%81%E5%AE%9E%E9%99%85%E9%97%AE%E9%A2%98-1">1、实际问题 1</a><a class="h3" href="#2%E3%80%81%E5%AE%9E%E9%99%85%E9%97%AE%E9%A2%98-2">2、实际问题 2</a></details></aside>
 </div></main>
-<footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
-<dialog id="finder" aria-label="搜索文章">
- <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+<footer class="wrap bottom"><span>© 张三疯 <b>·</b> ZJfans</span><a href="/feed.xml" aria-label="RSS 订阅"><svg class="icon feed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg> RSS</a><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章和项目">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索项目、文章或标签" aria-label="搜索项目、文章或标签" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
  <div class="results" aria-live="polite"></div>
 </dialog>
 </body></html>

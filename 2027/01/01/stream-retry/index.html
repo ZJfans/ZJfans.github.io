@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型只答了半句，网关能换个上游接着答吗？ | 张三疯</title>
+<meta name="description" content="顺着一条 Chat Completions 请求，看看上游选择、首段输出和 SSE 结束标记分别决定了什么。">
+<meta name="author" content="张三疯">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://zjfans.github.io/2027/01/01/stream-retry/">
+<meta property="og:title" content="模型只答了半句，网关能换个上游接着答吗？ | 张三疯">
+<meta property="og:description" content="顺着一条 Chat Completions 请求，看看上游选择、首段输出和 SSE 结束标记分别决定了什么。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zjfans.github.io/2027/01/01/stream-retry/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/crystal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="张三疯的技术笔记">
+<link rel="icon" href="/assets/ink/mark.svg">
+<link rel="stylesheet" href="/css/highlight.css" id="syntax">
+<script src="/assets/ink/style.js?v=4"></script>
+<link rel="stylesheet" href="/assets/ink/site.css?v=4">
+<script defer src="/assets/ink/site.js?v=4"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-head">
+ <div class="wrap bar">
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav id="navigation" aria-label="主导航"><a href="/">首页</a><a href="/ai-gateway/">AI 网关</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <div class="tools">
+   <button id="search" aria-label="搜索文章和项目" title="搜索文章 ( / 或 ⌘K )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <a class="social" href="https://github.com/ZJfans" aria-label="张三疯的 GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg></a>
+   <div class="style-menu">
+    <button id="theme" aria-label="切换网站风格" title="切换网站风格" aria-expanded="false" aria-controls="styles"><svg class="icon palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
+    <div id="styles" role="group" aria-label="网站风格" hidden>
+     <button value="crystal"><i></i>透光<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="midnight"><i></i>深空<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="ink"><i></i>青山<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+    </div>
+   </div>
+   <button id="nav-toggle" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+ </div>
+</header>
+<main id="main">
+<div class="wrap reading">
+ <article>
+  <a class="back" href="/archives/">全部文章</a>
+<a class="back topic" href="/ai-gateway/">AI 网关项目</a>
+  <h1 id="seo-header">模型只答了半句，网关能换个上游接着答吗？</h1>
+  <div class="post-metas"><time datetime="2027-01-01T00:02:00+08:00">2027-01-01</time><a href="/tags/ai-gateway/">#AI 网关</a><a href="/tags/llm/">#LLM</a><a href="/tags/sse/">#SSE</a></div>
+  <div class="markdown-body"><p>假设我让模型把“订单已发货”翻译成英文。屏幕上刚出现“Your order has”，连接就断了。网关还有一个备用模型，能不能把同一条请求再发一遍，等它补完后半句？</p>
+<p>第二个模型可能从“We have shipped”开始。直接拼接，主语就换了。想按字符数截掉前面几个词也不行，两次回答连句式都可能不同。做 AI 网关时，我把这个问题拆成两步，先选定由谁来回答，再判断它有没有答完。</p>
+<h2 id="choose">什么时候还能换上游</h2>
+<p>以最简单的同协议透传为例。应用只认一个逻辑模型 <code>team-chat</code>，网关给它配置了 A、B 两个目标。下面省略了请求头。</p>
+<pre><code>POST /v1/chat/completions
+
+{
+  "model": "team-chat",
+  "stream": true,
+  "messages": [{
+    "role": "user",
+    "content": "把“订单已发货”翻译成英文"
+  }]
+}</code></pre>
+<p>假设 A 返回了 503，配置允许遇到这个状态码时切换，B 也可用，网关就可以去试 B。还有一种情况更隐蔽。A 发了 200 和正确的事件流响应头，却在发出任何正文之前断开。网关会预读首段，取不到数据时还有机会改选。</p>
+<p>这里有个容易误判的细节。首段可能只是心跳，甚至只有半行数据。同协议透传拿到这一段就能选定上游，接下来便退出选路循环。所以即使页面上一个字都没出现，网关也可能已经选定了 A。拿用户看到第一个字的时间去推算重试时机，会把这段间隔漏掉。</p>
+<h2 id="ending">200 之后还要看什么</h2>
+<p>我会用模拟上游做一个很小的对照实验。前面的回答保持相同，只改最后一个事件的结尾。下面用反斜杠表示实际传输的换行符。</p>
+<pre><code>完整    data: [DONE]\n\n
+截断    data: [DONE]\n</code></pre>
+<p>两次在浏览器里看到的文字可能一模一样。第一条用空行结束了事件，第二条只结束了数据行。这条 Chat 链路会把第二种情况记作 <code>incomplete_stream</code>。如果最后一个换行晚到，落在下一次读取里，解析器就要等它。只有真的读到流末尾，才能判断它缺失了。</p>
+<p>排查时，我先用响应头里的 <code>X-Request-ID</code> 找到这次请求，看网关尝试了几个目标，再核对流的最后一条完整事件和用量记录。客户端只看到一次回答，A 却可能早已开始计算。没有拿到它的用量，也不能直接按零算。</p>
+<p>回到开头那半句翻译，我会保留已显示的片段，标明回答中断，把“重新生成”当成一次新请求。这样用户知道哪一句没说完，对账时也能分清哪两次调用产生了消耗。</p></div>
+  <p class="license">作者 <a href="/about/">张三疯</a>　本文采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可协议。</p>
+  <div class="adjacent"><a href="/2027/01/01/mcp-agent-sessions/"><small>上一篇</small>查一次订单，为什么会碰到两种会话？</a></div>
+  <section id="comments"><h2>评论</h2><div class="giscus"></div></section>
+ </article>
+ <aside><details open><summary>本文目录</summary><a class="h2" href="#choose">什么时候还能换上游</a><a class="h2" href="#ending">200 之后还要看什么</a></details></aside>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯 <b>·</b> ZJfans</span><a href="/feed.xml" aria-label="RSS 订阅"><svg class="icon feed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg> RSS</a><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章和项目">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索项目、文章或标签" aria-label="搜索项目、文章或标签" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+ <div class="results" aria-live="polite"></div>
+</dialog>
+</body></html>

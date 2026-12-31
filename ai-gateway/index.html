@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 网关 | 张三疯</title>
+<meta name="description" content="我的 AI 网关项目，基于 Nginx 与 OpenResty。模拟模型路由、MCP 工具授权和 Agent 会话重连。">
+<meta name="author" content="张三疯">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://zjfans.github.io/ai-gateway/">
+<meta property="og:title" content="AI 网关 | 张三疯">
+<meta property="og:description" content="我的 AI 网关项目，基于 Nginx 与 OpenResty。模拟模型路由、MCP 工具授权和 Agent 会话重连。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zjfans.github.io/ai-gateway/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/crystal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="张三疯的技术笔记">
+<link rel="icon" href="/assets/ink/mark.svg">
+
+<script src="/assets/ink/style.js?v=4"></script>
+<link rel="stylesheet" href="/assets/ink/site.css?v=4">
+<script defer src="/assets/ink/site.js?v=4"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-head">
+ <div class="wrap bar">
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav id="navigation" aria-label="主导航"><a href="/">首页</a><a href="/ai-gateway/" aria-current="page">AI 网关</a><a href="/#works">作品</a><a href="/archives/">文章</a><a href="/about/">关于</a></nav>
+  <div class="tools">
+   <button id="search" aria-label="搜索文章和项目" title="搜索文章 ( / 或 ⌘K )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <a class="social" href="https://github.com/ZJfans" aria-label="张三疯的 GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg></a>
+   <div class="style-menu">
+    <button id="theme" aria-label="切换网站风格" title="切换网站风格" aria-expanded="false" aria-controls="styles"><svg class="icon palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
+    <div id="styles" role="group" aria-label="网站风格" hidden>
+     <button value="crystal"><i></i>透光<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="midnight"><i></i>深空<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="ink"><i></i>青山<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+    </div>
+   </div>
+   <button id="nav-toggle" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+ </div>
+</header>
+<main id="main">
+<div class="project-detail">
+ <header class="wrap overview">
+  <p class="status">开发中</p>
+  <h1>AI 网关</h1>
+  <p>模型要生成回答，工具要查询订单，Agent 要保持会话。<br>我用 Nginx 和 OpenResty 给这三类请求做了一个统一入口。</p>
+  <nav class="actions" aria-label="项目导航"><a class="pill primary" href="#demo"><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5 19 12 6.5 19.5Z"/></svg>模拟请求</a><a class="pill secondary" href="#design">设计思路 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></nav>
+ </header>
+ <div class="lab-bg">
+<section id="demo" class="lab wrap" aria-labelledby="demo-title">
+ <div class="lab-heading"><h2 id="demo-title">请求实验室</h2>
+ <p>切换场景，观察成功和异常响应。仅在浏览器内运行。</p></div>
+ <div class="simulator" data-mode="llm">
+  <div class="routes" role="group" aria-label="选择请求路径"><button type="button" data-route="llm" aria-pressed="true"><svg class="icon model-box" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>LLM 模型</button><button type="button" data-route="mcp" aria-pressed="false"><svg class="icon tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 7-7a4 4 0 0 1 6 5.5L10 17M6 15l7-7a4 4 0 0 1 5.7 5.7L14 18.5l3 3M10 17l-1 1a2.2 2.2 0 1 1-3-3"/></svg>MCP 工具</button><button type="button" data-route="agent" aria-pressed="false"><svg class="icon bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M9 3h3M2 12v4M22 12v4"/><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9.5 12v2m5-2v2"/></svg>Agent 会话</button></div>
+  <div class="flow">
+    <div class="step"><i><svg class="icon terminal" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg></i><h3>客户端</h3><p data-copy="from">请求对话模型</p></div>
+    <div class="wire"></div>
+    <div class="step core"><i><svg class="icon layers" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></i><h3>AI 网关</h3><p data-copy="via">检查授权，选择上游</p></div>
+    <div class="wire"></div>
+    <div class="step"><i><svg class="icon model-box" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg><svg class="icon tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 7-7a4 4 0 0 1 6 5.5L10 17M6 15l7-7a4 4 0 0 1 5.7 5.7L14 18.5l3 3M10 17l-1 1a2.2 2.2 0 1 1-3-3"/></svg><svg class="icon bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M9 3h3M2 12v4M22 12v4"/><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9.5 12v2m5-2v2"/></svg></i><h3 data-copy="target">模型服务</h3><p data-copy="to">逐段返回回答</p></div>
+  </div>
+<label class="choice">模拟场景<select id="condition"></select></label>
+  <div class="request"><code data-copy="path">POST /v1/chat/completions</code><button class="pill primary" id="send" type="button"><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5 19 12 6.5 19.5Z"/></svg>发送请求</button></div>
+  <div class="response" aria-live="polite" aria-atomic="true"><p data-copy="note">应用只需指定模型名。连续发两次请求，比较上游的选择。</p></div>
+
+  <details class="trace" open>
+   <summary>查看请求和响应示例</summary>
+   <div class="messages">
+    <section><h3>客户端请求</h3><pre id="incoming"></pre></section>
+    <section><h3>网关响应</h3><pre id="outgoing">发送请求后，响应会显示在这里。</pre></section>
+   </div>
+   <p>报文已简化，省略鉴权信息。所有数据均为示例。</p>
+  </details>
+  <noscript>请启用 JavaScript 体验模拟请求。<a href="/ai-gateway/">阅读网关设计</a></noscript>
+ </div>
+</section>
+<script src="/assets/ink/demo.js?v=4" defer></script></div>
+ <article class="wrap cases" id="design">
+  <h2>一张订单，三条请求路径</h2>
+  <p>假设你问客服“我的包裹到哪了？”客服应用决定何时查单、何时调用模型。网关负责把每一次请求送到有权访问的服务，三条路径可以独立使用。</p>
+  <section class="scenario"><div><svg class="icon model-box" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg><b>LLM 模型</b></div><div><h3>应用只认一个模型名</h3><p>客服应用向 team-chat 提问。网关先核对调用权限，再从可用的模型服务中选一个，逐段把回答送回。即便状态码是 200，也要检查流有没有正常结束。</p><code>POST /v1/chat/completions</code></div></section><section class="scenario"><div><svg class="icon tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 7-7a4 4 0 0 1 6 5.5L10 17M6 15l7-7a4 4 0 0 1 5.7 5.7L14 18.5l3 3M10 17l-1 1a2.2 2.2 0 1 1-3-3"/></svg><b>MCP 工具</b></div><div><h3>给查单接口加一层授权</h3><p>我把已有的订单接口映射成 MCP 工具。调用方只能列出有权使用的工具。真正查单时，网关还会再查一次权限，校验订单号，再把请求交给订单服务。</p><code>POST /mcp/orders</code></div></section><section class="scenario"><div><svg class="icon bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M9 3h3M2 12v4M22 12v4"/><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9.5 12v2m5-2v2"/></svg><b>Agent 会话</b></div><div><h3>断线重连，尽量回到原实例</h3><p>用户追问上一条消息时，在绑定仍有效、原实例仍可用的条件下，网关会把同一调用方的会话送回原实例。对话历史由 Agent 服务保存。</p><code>GET /support/sse</code></div></section>
+  <h2>我怎么排查一次调用</h2>
+  <p>先用请求 ID 找到处理节点和配置版本，再看这次请求通过了哪些检查、选中了哪个上游。模型回答缺了半句，我会核对流的结束标记。客服忘了上一轮对话，我会先看重连后是否换了实例。</p>
+  <p>项目还在开发和回归验证中。上面的路径和返回值都是示例。想继续试试限流或故障切换，可以去 <a href="/gateway/playground.html">Gateway Atlas 请求实验场</a>。</p>
+ </article>
+ <section class="wrap journal"><div class="section-head"><h2>开发笔记</h2><a href="/tags/ai-gateway/">专题文章 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div><a class="story" href="/2027/01/01/stream-retry/">
+      <span>模型只答了半句，网关能换个上游接着答吗？</span><time datetime="2027-01-01">2027-01-01</time>
+    </a><a class="story" href="/2027/01/01/mcp-agent-sessions/">
+      <span>查一次订单，为什么会碰到两种会话？</span><time datetime="2027-01-01">2027-01-01</time>
+    </a></section>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯 <b>·</b> ZJfans</span><a href="/feed.xml" aria-label="RSS 订阅"><svg class="icon feed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg> RSS</a><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章和项目">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索项目、文章或标签" aria-label="搜索项目、文章或标签" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+ <div class="results" aria-live="polite"></div>
+</dialog>
+</body></html>

@@ -6,26 +6,39 @@
 <title>在OpenResty中实现Redis Sentinel支持 | 张三疯</title>
 <meta name="description" content="在OpenResty中实现Redis Sentinel支持1、引言OpenResty 通过 lua-resty-redis 模块为 Nginx 提供了与 Redis 交互的能力，但该模块原生仅支持直连模式，不具备高可用场景下的故障转移能力。在复杂的生产环境中，单点 Redis 容易因节点故障导致服务中断，因此需要借助 Redis Sentinel 来实现监控、故障切换、通知和配置提供者等高可用特性">
 <meta name="author" content="张三疯">
+<meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://zjfans.github.io/2025/05/17/%E7%BD%91%E5%85%B3%E6%94%AF%E6%8C%81redis%E5%93%A8%E5%85%B5/">
 <meta property="og:title" content="在OpenResty中实现Redis Sentinel支持 | 张三疯">
 <meta property="og:description" content="在OpenResty中实现Redis Sentinel支持1、引言OpenResty 通过 lua-resty-redis 模块为 Nginx 提供了与 Redis 交互的能力，但该模块原生仅支持直连模式，不具备高可用场景下的故障转移能力。在复杂的生产环境中，单点 Redis 容易因节点故障导致服务中断，因此需要借助 Redis Sentinel 来实现监控、故障切换、通知和配置提供者等高可用特性">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zjfans.github.io/2025/05/17/%E7%BD%91%E5%85%B3%E6%94%AF%E6%8C%81redis%E5%93%A8%E5%85%B5/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/crystal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="张三疯的技术笔记">
 <link rel="icon" href="/assets/ink/mark.svg">
 <link rel="stylesheet" href="/css/highlight.css" id="syntax">
-<script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
-<link rel="stylesheet" href="/assets/ink/site.css">
-<script defer src="/assets/ink/site.js"></script>
+<script src="/assets/ink/style.js?v=4"></script>
+<link rel="stylesheet" href="/assets/ink/site.css?v=4">
+<script defer src="/assets/ink/site.js?v=4"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
   <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
-  <nav aria-label="主导航"><a href="/">首页</a><a href="/archives/" aria-current="page">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
+  <nav id="navigation" aria-label="主导航"><a href="/">首页</a><a href="/ai-gateway/">AI 网关</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
   <div class="tools">
-   <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
-   <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+   <button id="search" aria-label="搜索文章和项目" title="搜索文章 ( / 或 ⌘K )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <a class="social" href="https://github.com/ZJfans" aria-label="张三疯的 GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg></a>
+   <div class="style-menu">
+    <button id="theme" aria-label="切换网站风格" title="切换网站风格" aria-expanded="false" aria-controls="styles"><svg class="icon palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
+    <div id="styles" role="group" aria-label="网站风格" hidden>
+     <button value="crystal"><i></i>透光<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="midnight"><i></i>深空<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="ink"><i></i>青山<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+    </div>
+   </div>
+   <button id="nav-toggle" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
   </div>
  </div>
 </header>
@@ -33,6 +46,7 @@
 <div class="wrap reading">
  <article>
   <a class="back" href="/archives/">全部文章</a>
+
   <h1 id="seo-header">在OpenResty中实现Redis Sentinel支持</h1>
   <div class="post-metas"><time datetime="2025-05-17 18:33">2025-05-17</time><a href="/tags/openresty/">#openresty</a><a href="/tags/redis/">#redis</a><a href="/tags/sentinel/">#sentinel</a></div>
   <div class="markdown-body">
@@ -423,9 +437,9 @@
  </article>
  <aside><details open><summary>本文目录</summary><a class="h1" href="#%E5%9C%A8OpenResty%E4%B8%AD%E5%AE%9E%E7%8E%B0Redis-Sentinel%E6%94%AF%E6%8C%81">在OpenResty中实现Redis Sentinel支持</a><a class="h2" href="#1%E3%80%81%E5%BC%95%E8%A8%80">1、引言</a><a class="h2" href="#2%E3%80%81Redis-Sentinel%E5%8E%9F%E7%90%86">2、Redis Sentinel原理</a><a class="h3" href="#2-1%E3%80%81redis%E5%9F%BA%E7%A1%80%E6%9E%B6%E6%9E%84">2.1、redis基础架构</a><a class="h3" href="#2-2%E3%80%81%E4%B8%BB%E8%A7%82%E4%B8%8B%E7%BA%BF%E5%92%8C%E5%AE%A2%E8%A7%82%E4%B8%8B%E7%BA%BF">2.2、主观下线和客观下线</a><a class="h3" href="#2-3%E3%80%81%E6%95%85%E9%9A%9C%E8%BF%81%E7%A7%BB">2.3、故障迁移</a><a class="h3" href="#2-4%E3%80%81%E5%8F%91%E5%B8%83%E4%B8%8E%E8%AE%A2%E9%98%85%E4%BF%A1%E6%81%AF">2.4、发布与订阅信息</a><a class="h2" href="#3%E3%80%81openresty%E5%AE%9E%E7%8E%B0Redis-Sentinel-%E6%94%AF%E6%8C%81">3、openresty实现Redis Sentinel 支持</a><a class="h3" href="#3-1%E3%80%81%E5%8D%95%E8%BF%9B%E7%A8%8B%E8%AE%A2%E9%98%85Sentinel">3.1、单进程订阅Sentinel</a><a class="h3" href="#3-2%E3%80%81worker%E6%9B%B4%E6%96%B0%E8%8A%82%E7%82%B9%E4%BF%A1%E6%81%AF">3.2、worker更新节点信息</a><a class="h3" href="#3-3%E3%80%81%E5%8A%A8%E6%80%81%E5%9F%9F%E5%90%8D%E8%A7%A3%E6%9E%90">3.3、动态域名解析</a><a class="h3" href="#3-4%E3%80%81ssl%E5%8F%8C%E5%90%91%E9%AA%8C%E8%AF%81">3.4、ssl双向验证</a><a class="h3" href="#3-5%E3%80%81%E6%80%BB%E7%BB%93">3.5、总结</a><a class="h2" href="#4%E3%80%81%E5%BC%82%E5%B8%B8%E5%9C%BA%E6%99%AF">4、异常场景</a><a class="h3" href="#4-1%E3%80%81%E7%BD%91%E7%BB%9C%E4%B8%AD%E6%96%AD">4.1、网络中断</a><a class="h2" href="#5%E3%80%81%E5%8F%82%E8%80%83">5、参考</a></details></aside>
 </div></main>
-<footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
-<dialog id="finder" aria-label="搜索文章">
- <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+<footer class="wrap bottom"><span>© 张三疯 <b>·</b> ZJfans</span><a href="/feed.xml" aria-label="RSS 订阅"><svg class="icon feed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg> RSS</a><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章和项目">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索项目、文章或标签" aria-label="搜索项目、文章或标签" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
  <div class="results" aria-live="polite"></div>
 </dialog>
 </body></html>

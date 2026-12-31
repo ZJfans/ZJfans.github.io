@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>查一次订单，为什么会碰到两种会话？ | 张三疯</title>
+<meta name="description" content="从客服查单的例子出发，分清 MCP 工具授权、原生 MCP 会话和 Agent 的实例绑定。">
+<meta name="author" content="张三疯">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://zjfans.github.io/2027/01/01/mcp-agent-sessions/">
+<meta property="og:title" content="查一次订单，为什么会碰到两种会话？ | 张三疯">
+<meta property="og:description" content="从客服查单的例子出发，分清 MCP 工具授权、原生 MCP 会话和 Agent 的实例绑定。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zjfans.github.io/2027/01/01/mcp-agent-sessions/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/crystal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="张三疯的技术笔记">
+<link rel="icon" href="/assets/ink/mark.svg">
+<link rel="stylesheet" href="/css/highlight.css" id="syntax">
+<script src="/assets/ink/style.js?v=4"></script>
+<link rel="stylesheet" href="/assets/ink/site.css?v=4">
+<script defer src="/assets/ink/site.js?v=4"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-head">
+ <div class="wrap bar">
+  <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
+  <nav id="navigation" aria-label="主导航"><a href="/">首页</a><a href="/ai-gateway/">AI 网关</a><a href="/#works">作品</a><a href="/archives/" aria-current="page">文章</a><a href="/about/">关于</a></nav>
+  <div class="tools">
+   <button id="search" aria-label="搜索文章和项目" title="搜索文章 ( / 或 ⌘K )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <a class="social" href="https://github.com/ZJfans" aria-label="张三疯的 GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg></a>
+   <div class="style-menu">
+    <button id="theme" aria-label="切换网站风格" title="切换网站风格" aria-expanded="false" aria-controls="styles"><svg class="icon palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
+    <div id="styles" role="group" aria-label="网站风格" hidden>
+     <button value="crystal"><i></i>透光<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="midnight"><i></i>深空<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="ink"><i></i>青山<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+    </div>
+   </div>
+   <button id="nav-toggle" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+ </div>
+</header>
+<main id="main">
+<div class="wrap reading">
+ <article>
+  <a class="back" href="/archives/">全部文章</a>
+<a class="back topic" href="/ai-gateway/">AI 网关项目</a>
+  <h1 id="seo-header">查一次订单，为什么会碰到两种会话？</h1>
+  <div class="post-metas"><time datetime="2027-01-01T00:01:00+08:00">2027-01-01</time><a href="/tags/ai-gateway/">#AI 网关</a><a href="/tags/mcp/">#MCP</a><a href="/tags/agent/">#Agent</a></div>
+  <div class="markdown-body"><p>用户在客服窗口里问“我的包裹到哪了”，客服查完单，回复“已经到杭州”。接着用户追问“那明天能送到吗”。如果第二句接不上，排查从哪里开始？</p>
+<p>我会先把这段对话画成两条请求。客服客户端连着 Agent 服务，Agent 的业务代码决定何时调用查单工具。两条请求都可以经过同一个 AI 网关，却有各自的调用身份和生命周期。网关收到一句话，并不会自己发起查单。</p>
+<h2 id="tool">先看查单这一次调用</h2>
+<p>假设我把已有的订单 HTTP 接口映射成一个名叫 <code>lookup</code> 的 MCP 工具。客户端在 <code>POST /mcp/orders</code> 上用 <code>tools/list</code> 取得目录，再向同一个地址发出调用。下面只列请求正文。</p>
+<pre><code>{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "lookup",
+    "arguments": {"order_id": "demo-42"}
+  }
+}</code></pre>
+<p>这里的 <code>id</code> 用来配对这一次请求与响应。网关列目录时按权限筛选工具，调用时还要重新检查权限和参数。假如客户端缓存了昨天的目录，今天权限已经收回，界面上就可能还看得见查单按钮，点下去却得到 403。这时我会先核对发出工具请求的身份和授权范围。</p>
+<p>上面的 HTTP 映射不需要维持对话。换成支持有状态会话的原生 MCP 服务，情况又不同。启用该模式后，初始化成功时网关会给客户端一个 <code>Mcp-Session-Id</code>，后续请求带着它，网关才能找回对应的工具服务端点和上游会话。这个标识只在相应的调用身份和服务范围内有效。</p>
+<h2 id="conversation">再看客服断线后去了哪里</h2>
+<p>假设客服服务配置了两个实例，并指定从请求头提取会话标识。客户端通过 SSE 接收回复，下面省略认证信息。</p>
+<pre><code>GET /support/sse
+Accept: text/event-stream
+X-Conversation-Id: demo-42</code></pre>
+<p>即使这里恰好也写了 <code>demo-42</code>，网关也不会拿它去查订单。它会结合 Agent 服务名、调用主体和会话标识选择实例。绑定仍有效、原实例仍在时，同一主体重连可以回到原实例。另一位用户填了相同的会话号，也有自己独立的绑定。</p>
+<p>我会在测试环境让两个实例分别返回自己的名字，断开再重连，比较前后两次连接落在哪里。如果落到了不同实例，先查身份、会话头和绑定期限。如果两次都到了 A，客服却忘了上一句，就该查 A 有没有保存和重新加载对话历史。哪怕 A 重启后地址没变，留在进程内存里的聊天记录也可能已经丢了。</p></div>
+  <p class="license">作者 <a href="/about/">张三疯</a>　本文采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可协议。</p>
+  <div class="adjacent"><a href="/2025/08/27/%E5%8D%8F%E7%A8%8B%E3%80%81Lua%20%E9%98%9F%E5%88%97%E3%80%81%E5%B8%A6%E5%AE%BD%E6%89%93%E6%BB%A1/"><small>上一篇</small>协程、Lua 队列、带宽打满</a><a href="/2027/01/01/stream-retry/"><small>下一篇</small>模型只答了半句，网关能换个上游接着答吗？</a></div>
+  <section id="comments"><h2>评论</h2><div class="giscus"></div></section>
+ </article>
+ <aside><details open><summary>本文目录</summary><a class="h2" href="#tool">先看查单这一次调用</a><a class="h2" href="#conversation">再看客服断线后去了哪里</a></details></aside>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯 <b>·</b> ZJfans</span><a href="/feed.xml" aria-label="RSS 订阅"><svg class="icon feed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg> RSS</a><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章和项目">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索项目、文章或标签" aria-label="搜索项目、文章或标签" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+ <div class="results" aria-live="polite"></div>
+</dialog>
+</body></html>

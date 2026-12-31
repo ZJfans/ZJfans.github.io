@@ -1,5 +1,4 @@
 const root = document.documentElement;
-const theme = document.querySelector("#theme");
 const syntax = document.querySelector("#syntax");
 const finder = document.querySelector("#finder");
 const input = finder.querySelector("input");
@@ -8,7 +7,6 @@ let articles;
 
 function syncTheme() {
   const dark = root.dataset.theme === "dark";
-  theme.setAttribute("aria-label", dark ? "切换浅色模式" : "切换深色模式");
   if (syntax) syntax.href = dark ? "/css/highlight-dark.css" : "/css/highlight.css";
   const frame = document.querySelector(".giscus-frame");
   frame?.contentWindow.postMessage({
@@ -16,11 +14,7 @@ function syncTheme() {
   }, "https://giscus.app");
 }
 syncTheme();
-theme.onclick = () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  syncTheme();
-  try { localStorage.setItem("ink-theme", root.dataset.theme); } catch {}
-};
+document.addEventListener("stylechange", syncTheme);
 
 function message(text) {
   const paragraph = document.createElement("p");
@@ -62,7 +56,7 @@ async function search() {
   if (!articles) {
     message("正在加载文章…");
     try {
-      const response = await fetch("/assets/ink/search.json");
+      const response = await fetch("/assets/ink/search.json?v=3");
       if (!response.ok) throw new Error();
       const data = await response.json();
       articles = data.map(post => ({
@@ -88,12 +82,20 @@ input.onkeydown = event => {
   }
 };
 document.addEventListener("keydown", event => {
-  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+  if ((event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key === "k")) && !event.isComposing && !event.altKey &&
       !document.querySelector("dialog[open]") && !event.target.matches("input,textarea,[contenteditable]")) {
     event.preventDefault();
     search();
   }
 });
+
+results.onkeydown = event => {
+  if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+  event.preventDefault();
+  const link = event.target;
+  const next = event.key === "ArrowUp" ? link.previousElementSibling || input : link.nextElementSibling || link;
+  next.focus();
+};
 
 function updateNavigation() {
   if (location.pathname !== "/" && location.pathname !== "/index.html") return;
@@ -124,8 +126,8 @@ if (contents) {
   highlight();
 }
 
-for (const figure of document.querySelectorAll(".markdown-body figure.highlight")) {
-  const code = figure.querySelector("td.code pre");
+for (const figure of document.querySelectorAll(".markdown-body figure.highlight, .markdown-body > pre")) {
+  const code = figure.matches("pre") ? figure : figure.querySelector("td.code pre");
   if (!code) continue;
   const wrapper = document.createElement("div");
   wrapper.className = "snippet";

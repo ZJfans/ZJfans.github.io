@@ -3,158 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>张三疯的个人网站 | ZJfans</title>
-<meta name="description" content="网关开发工程师，专注于 Nginx 与 OpenResty。">
+<title>张三疯 | AI 网关与技术笔记 · ZJfans</title>
+<meta name="description" content="张三疯的个人网站。用 Nginx 和 OpenResty 开发 AI 网关，分享模型代理、MCP 工具、Agent 会话与网络排障实践。">
 <meta name="author" content="张三疯">
+<meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://zjfans.github.io/">
-<meta property="og:title" content="张三疯的个人网站 | ZJfans">
-<meta property="og:description" content="网关开发工程师，专注于 Nginx 与 OpenResty。">
+<meta property="og:title" content="张三疯 | AI 网关与技术笔记 · ZJfans">
+<meta property="og:description" content="张三疯的个人网站。用 Nginx 和 OpenResty 开发 AI 网关，分享模型代理、MCP 工具、Agent 会话与网络排障实践。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zjfans.github.io/">
+<meta property="og:image" content="https://zjfans.github.io/assets/ink/crystal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="张三疯的技术笔记">
 <link rel="icon" href="/assets/ink/mark.svg">
 
-<script>try { if (localStorage.getItem("ink-theme") === "dark") document.documentElement.dataset.theme = "dark" } catch {}</script>
-<link rel="stylesheet" href="/assets/ink/site.css">
-<script defer src="/assets/ink/site.js"></script>
+<script src="/assets/ink/style.js?v=4"></script>
+<link rel="stylesheet" href="/assets/ink/site.css?v=4">
+<script defer src="/assets/ink/site.js?v=4"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-head">
  <div class="wrap bar">
   <a class="brand" href="/" aria-label="ZJfans 首页">ZJfans</a>
-  <nav aria-label="主导航"><a href="/" aria-current="page">首页</a><a href="/archives/">文章</a><a href="/#works">作品</a><a href="/about/">关于</a></nav>
+  <nav id="navigation" aria-label="主导航"><a href="/" aria-current="page">首页</a><a href="/ai-gateway/">AI 网关</a><a href="/#works">作品</a><a href="/archives/">文章</a><a href="/about/">关于</a></nav>
   <div class="tools">
-   <button id="search" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
-   <button id="theme" aria-label="切换深色模式"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+   <button id="search" aria-label="搜索文章和项目" title="搜索文章 ( / 或 ⌘K )"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg></button>
+   <a class="social" href="https://github.com/ZJfans" aria-label="张三疯的 GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg></a>
+   <div class="style-menu">
+    <button id="theme" aria-label="切换网站风格" title="切换网站风格" aria-expanded="false" aria-controls="styles"><svg class="icon palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button>
+    <div id="styles" role="group" aria-label="网站风格" hidden>
+     <button value="crystal"><i></i>透光<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="midnight"><i></i>深空<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+     <button value="ink"><i></i>青山<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg></button>
+    </div>
+   </div>
+   <button id="nav-toggle" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
   </div>
  </div>
 </header>
 <main id="main">
-<div class="wrap home">
- <header class="intro">
-  <div class="identity"><h1>张三疯</h1><span>网关开发工程师</span></div>
-  <p>我用 Nginx 和 OpenResty 开发网关，也在这里分享技术实践和排障笔记。</p>
-  <a href="https://github.com/ZJfans" class="profile"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.1-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0-3.8-22.2Z"/></svg> GitHub</a>
- </header>
- <section id="works" aria-labelledby="atlas-title">
-  <div class="feature">
-   <div class="copy-block">
-    <h2 id="atlas-title">Gateway Atlas</h2>
-    <p>我把路由、鉴权和限流做成了交互实验。连续发送几次请求，看看三个实例如何轮流响应。</p>
-    <div class="demo-actions">
-     <a href="/gateway/">进入实验室 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
-     <button type="button" id="send-request" hidden><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5 19 12 6.5 19.5Z"/></svg> 模拟请求</button>
+<div class="home">
+ <section class="hero">
+  <div class="wrap hero-body">
+   <div class="intro">
+    <p class="hello">你好，我是<a href="/about/">张三疯</a><span class="greet-end">。</span></p>
+    <h1><span>我在做 </span><strong>AI 网关</strong><span>。</span></h1>
+    <p class="summary">用 Nginx 和 OpenResty，<br class="break">让大模型、MCP 工具和 Agent 共用一个入口。</p>
+    <div class="actions">
+     <a class="pill primary" href="/ai-gateway/">了解 AI 网关<svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+     <a class="pill secondary" href="#demo"><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5 19 12 6.5 19.5Z"/></svg>体验演示</a>
     </div>
    </div>
-   <figure class="topology">
-    <svg class="network" viewBox="0 0 558 272" role="img" aria-label="客户端通过网关轮询访问三个订单服务实例" xmlns="http://www.w3.org/2000/svg">
- <defs>
-  <linearGradient id="ceramic" x2=".8" y2="1">
-   <stop stop-color="#fff"/><stop offset=".6" stop-color="#f6faff"/><stop offset="1" stop-color="#d2e3fb"/>
-  </linearGradient>
-  <linearGradient id="rim">
-   <stop stop-color="#b0c7e9"/><stop offset=".48" stop-color="#e2edff"/><stop offset=".52" stop-color="#9bb5e2"/><stop offset="1" stop-color="#dce8fa"/>
-  </linearGradient>
-  <linearGradient id="cobalt" x1="0" x2=".72" y2="1">
-   <stop stop-color="#76b8ff"/><stop offset=".48" stop-color="#367dfd"/><stop offset="1" stop-color="#174bd8"/>
-  </linearGradient>
-  <linearGradient id="edge">
-   <stop stop-color="#3466ed"/><stop offset=".48" stop-color="#578fff"/><stop offset=".52" stop-color="#163db8"/><stop offset="1" stop-color="#396af0"/>
-  </linearGradient>
-  <filter id="lift" x="-60%" y="-75%" width="220%" height="270%">
-   <feDropShadow dx="0" dy="9" stdDeviation="7" flood-color="#204aa3" flood-opacity=".19"/>
-  </filter>
-  <path id="lid" d="M-84-5 -10-43 Q0-48 10-43L84-5Q94 0 84 6L10 44Q0 49-10 44L-84 6Q-94 0-84-5Z"/>
-  <path id="wall" d="M-89 0V13Q-89 17-84 20L-10 58Q0 63 10 58L84 20Q89 17 89 13V0Z"/>
-  <g id="base">
-   <use href="#wall" fill="url(#rim)" stroke="#8ba6d3"/>
-   <use href="#lid" fill="url(#ceramic)" stroke="#90ace0"/>
-   <use href="#lid" transform="scale(.94)" fill="none" stroke="#fff" stroke-width="2"/>
-   <path d="m-70 18 28 14m-28-9 18 9" stroke="#6d90c4" stroke-width="2.2" stroke-linecap="round"/>
-   <path d="m31 36v6m6-9v6m6-9v6m6-9v6m6-9v6m6-9v6" stroke="#587ab6" stroke-width="2"/>
-  </g>
-  <g id="server">
-   <path d="M-32-6V9Q-32 12-28 14L-5 26Q0 28 5 26L28 14Q32 12 32 9V-6" fill="url(#rim)" stroke="currentColor"/>
-   <path d="M-29-10-5-22Q0-24 5-22L29-10Q35-7 29-4L5 8Q0 10-5 8L-29-4Q-35-7-29-10Z" fill="url(#ceramic)" stroke="currentColor"/>
-   <path d="m-14-8 11 5m-5-8 11 5m-5-8 11 5" stroke="#96afd7" stroke-width="2.4" stroke-linecap="round"/>
-   <path d="m-25 4 15 8" stroke="#426699" stroke-linecap="round" stroke-width="3"/>
-   <circle cx="12" cy="10" r="2.2" fill="currentColor"/>
-   <circle cx="19" cy="6.5" r="2.2" fill="currentColor"/>
-  </g>
-  <g id="instance" filter="url(#lift)">
-   <use href="#server" y="8"/><use href="#server" y="-11"/>
-  </g>
- </defs>
- <g class="wires" stroke-linecap="round" fill="none" stroke-width="2">
-  <path class="trunk" d="M60 141H234"/>
-  <path class="branch" data-peer="orders-a" d="M234 141H325Q348 141 348 118V77Q348 54 371 54H436"/>
-  <path class="branch" data-peer="orders-b" d="M234 141H436"/>
-  <path class="branch" data-peer="orders-c" d="M234 141H325Q348 141 348 164V205Q348 228 371 228H436"/>
- </g>
- <g class="packets" fill="currentColor">
-  <circle cx="126" cy="141" r="4.3"/>
-  <circle id="outbound" visibility="hidden" r="6" stroke="white" stroke-width="2"/>
- </g>
- <g transform="translate(57 138)" filter="url(#lift)">
-  <path d="M-38-21Q-38-30-29-30H29Q38-30 38-21V17Q38 25 30 25H-30Q-38 25-38 17Z" fill="url(#rim)" stroke="#8da9d2"/>
-  <rect x="-38" y="-34" width="76" height="54" rx="8" fill="url(#ceramic)" stroke="#8da9d2"/>
-  <rect x="-31" y="-27" width="62" height="39" rx="4" fill="#f1f7ff" stroke="#b5cbeb"/>
-  <path d="m-17-15 9 8-9 8M0 1h15" fill="none" stroke="#245fc9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M-44 23H44Q43 30 36 30H-36Q-43 30-44 23Z" fill="url(#ceramic)" stroke="#8da9d2"/>
- </g>
- <g class="gateway" transform="translate(234 98)">
-  <g filter="url(#lift)">
-   <use href="#base" y="46"/>
-   <use href="#base" y="23"/>
-   <use href="#wall" fill="url(#edge)" stroke="#1f52cf"/>
-   <use href="#lid" fill="url(#cobalt)" stroke="#245fe7"/>
-   <use href="#lid" fill="none" stroke="#a3d3ff" transform="scale(.96)"/>
-   <path d="M-71 18l26 14" fill="none" stroke="#cde7ff" stroke-linecap="round" stroke-width="2.5"/>
-   <path d="m46 30 4-2m4-2 4-2m4-2 4-2" stroke="#c1eeff" stroke-width="3" stroke-linecap="round"/>
-   <g transform="matrix(1 .51 -1 .51 0 0)" stroke="#fff" stroke-width="4.6" fill="none" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M-19 0H-4Q2 0 2-6V-12Q2-16 7-16H19M-4 0Q2 0 2 6V12Q2 16 7 16H19"/>
-    <g fill="white" stroke="none"><circle cx="-20" r="5"/><circle cx="20" cy="-16" r="5"/><circle cx="20" cy="16" r="5"/></g>
-   </g>
-  </g>
- </g>
- <text x="57" y="198" text-anchor="middle">Client</text>
- <text x="234" y="237" text-anchor="middle">Gateway</text>
- <g class="peer" data-peer="orders-a"><use href="#instance" x="436" y="54"/><text x="481" y="59">orders-a</text></g>
- <g class="peer" data-peer="orders-b"><use href="#instance" x="436" y="141"/><text x="481" y="146">orders-b</text></g>
- <g class="peer" data-peer="orders-c"><use href="#instance" x="436" y="228"/><text x="481" y="233">orders-c</text></g>
-</svg>
-
-    <figcaption aria-live="polite" aria-atomic="true">
-     <code>GET /orders</code><span class="route-state">轮询负载均衡</span>
-    </figcaption>
-   </figure>
+   <div class="art" aria-hidden="true"></div>
   </div>
-  <nav class="exhibits" aria-label="网关实验"><a href="/gateway/architecture.html"><svg class="icon layers" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>网关架构</a><a href="/gateway/runtime.html"><svg class="icon terminal" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Nginx 与 OpenResty</a><a href="/gateway/playground.html"><svg class="icon route" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h1m-9 7h2a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3h1"/></svg>请求实验场</a><a href="/gateway/ai.html"><svg class="icon model" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M8 4.3l9 5V14"/></svg>AI 与 MCP 网关</a></nav>
  </section>
- <section>
+ <div class="lab-bg">
+<section id="demo" class="lab wrap" aria-labelledby="demo-title">
+ <div class="lab-heading"><h2 id="demo-title">模拟一次请求</h2>
+ <p>选择路径，查看处理结果。仅在浏览器内运行。</p></div>
+ <div class="simulator" data-mode="llm">
+  <div class="routes" role="group" aria-label="选择请求路径"><button type="button" data-route="llm" aria-pressed="true"><svg class="icon model-box" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>LLM 模型</button><button type="button" data-route="mcp" aria-pressed="false"><svg class="icon tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 7-7a4 4 0 0 1 6 5.5L10 17M6 15l7-7a4 4 0 0 1 5.7 5.7L14 18.5l3 3M10 17l-1 1a2.2 2.2 0 1 1-3-3"/></svg>MCP 工具</button><button type="button" data-route="agent" aria-pressed="false"><svg class="icon bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M9 3h3M2 12v4M22 12v4"/><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9.5 12v2m5-2v2"/></svg>Agent 会话</button></div>
+  <div class="flow">
+    <div class="step"><i><svg class="icon terminal" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg></i><h3>客户端</h3><p data-copy="from">请求对话模型</p></div>
+    <div class="wire"></div>
+    <div class="step core"><i><svg class="icon layers" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></i><h3>AI 网关</h3><p data-copy="via">检查授权，选择上游</p></div>
+    <div class="wire"></div>
+    <div class="step"><i><svg class="icon model-box" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg><svg class="icon tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 7-7a4 4 0 0 1 6 5.5L10 17M6 15l7-7a4 4 0 0 1 5.7 5.7L14 18.5l3 3M10 17l-1 1a2.2 2.2 0 1 1-3-3"/></svg><svg class="icon bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M9 3h3M2 12v4M22 12v4"/><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9.5 12v2m5-2v2"/></svg></i><h3 data-copy="target">模型服务</h3><p data-copy="to">逐段返回回答</p></div>
+  </div>
+
+  <div class="request"><code data-copy="path">POST /v1/chat/completions</code><button class="pill primary" id="send" type="button"><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5 19 12 6.5 19.5Z"/></svg>发送请求</button></div>
+  <div class="response" aria-live="polite" aria-atomic="true"><p data-copy="note">应用只需指定模型名。连续发两次请求，比较上游的选择。</p></div>
+<a class="more" href="/ai-gateway/?route=llm#demo">查看报文与异常场景 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+  <noscript>请启用 JavaScript 体验模拟请求。<a href="/ai-gateway/">阅读网关设计</a></noscript>
+ </div>
+</section>
+<script src="/assets/ink/demo.js?v=4" defer></script></div>
+ <section id="works" class="wrap projects">
+  <div class="section-head"><h2>其他作品</h2></div>
+  <div class="pair">
+   <a class="work atlas" href="/gateway/">
+    <h3>Gateway Atlas <svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></h3>
+    <p>动手试试路由、<br>鉴权和限流。</p>
+   </a>
+   <a class="work run" href="/hyrox/">
+    <h3>乡村 Hyrox <svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></h3>
+    <p>跑一段乡路，<br>干一场农活。</p>
+   </a>
+  </div>
+ </section>
+ <section class="wrap journal">
   <div class="section-head"><h2>最近文章</h2><a href="/archives/">全部文章 <svg class="icon right" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
-  <a class="story" href="/2025/08/27/%E5%8D%8F%E7%A8%8B%E3%80%81Lua%20%E9%98%9F%E5%88%97%E3%80%81%E5%B8%A6%E5%AE%BD%E6%89%93%E6%BB%A1/">
+  <a class="story" href="/2027/01/01/stream-retry/">
+      <span>模型只答了半句，网关能换个上游接着答吗？</span><time datetime="2027-01-01">2027-01-01</time>
+    </a><a class="story" href="/2027/01/01/mcp-agent-sessions/">
+      <span>查一次订单，为什么会碰到两种会话？</span><time datetime="2027-01-01">2027-01-01</time>
+    </a><a class="story" href="/2025/08/27/%E5%8D%8F%E7%A8%8B%E3%80%81Lua%20%E9%98%9F%E5%88%97%E3%80%81%E5%B8%A6%E5%AE%BD%E6%89%93%E6%BB%A1/">
       <span>协程、Lua 队列、带宽打满</span><time datetime="2025-08-27">2025-08-27</time>
     </a><a class="story" href="/2025/06/08/%E7%83%AD%E6%9B%B4%E6%96%B0-%E5%8A%A8%E6%80%81%E8%B7%AF%E7%94%B1/">
       <span>热更新-动态路由</span><time datetime="2025-06-08">2025-06-08</time>
     </a><a class="story" href="/2025/05/26/nginx%E5%9F%9F%E5%90%8D%E8%A7%A3%E6%9E%90%E5%8E%9F%E7%90%86/">
       <span>openresty-域名解析</span><time datetime="2025-05-26">2025-05-26</time>
-    </a><a class="story" href="/2025/05/17/%E7%BD%91%E5%85%B3%E6%94%AF%E6%8C%81redis%E5%93%A8%E5%85%B5/">
-      <span>在OpenResty中实现Redis Sentinel支持</span><time datetime="2025-05-17">2025-05-17</time>
-    </a><a class="story" href="/2025/05/15/NGINX%20%E5%A6%82%E4%BD%95%E6%A0%B9%E6%8D%AE%E5%8D%8F%E8%AE%AE%E6%9E%84%E9%80%A0%E5%B9%B6%E8%BF%94%E5%9B%9E%E5%93%8D%E5%BA%94/">
-      <span>NGINX 如何根据客户端协议构造并返回响应</span><time datetime="2025-05-15">2025-05-15</time>
     </a>
  </section>
- <section class="other">
-  <h2>其他作品</h2>
-  <a class="project" href="/hyrox/"><strong>乡村 Hyrox</strong><span>一款把乡间跑步和农活结合起来的小游戏。</span></a>
- </section>
-</div>
-<script src="/gateway/exhibit/playground.js" defer></script>
-<script src="/assets/ink/preview.js" defer></script></main>
-<footer class="wrap bottom"><span>© 张三疯</span><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
-<dialog id="finder" aria-label="搜索文章">
- <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+</div></main>
+<footer class="wrap bottom"><span>© 张三疯 <b>·</b> ZJfans</span><a href="/feed.xml" aria-label="RSS 订阅"><svg class="icon feed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg> RSS</a><a href="https://github.com/ZJfans">GitHub</a><a href="mailto:zjfanss@gmail.com">邮件</a><a href="#top" aria-label="返回顶部"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
+<dialog id="finder" aria-label="搜索文章和项目">
+ <form method="dialog"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="搜索项目、文章或标签" aria-label="搜索项目、文章或标签" autocomplete="off" autofocus><button aria-label="关闭搜索"><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
  <div class="results" aria-live="polite"></div>
 </dialog>
 </body></html>
