@@ -215,7 +215,7 @@ dialog button, .brand, .actions, .pill, .routes, .routes button, .request { disp
 .section-head a { display: flex; gap: 6px; font-size: 16px; color: var(--blue) }
 .section-head a:hover, .story:hover span, .about p a:hover, .cases a:hover { text-decoration: underline; text-underline-offset: 4px }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px,2vw,28px) }
-.work { overflow: hidden; border-radius: var(--radius); position: relative; isolation: isolate; color: #122858; background: #e9f6ff; padding: 35px 6% 0; min-height: clamp(230px,22vw,310px) }
+.work { overflow: hidden; border-radius: var(--radius); position: relative; isolation: isolate; color: #122858; background: #e9f6ff; padding: 35px 6% 0; min-height: clamp(172px,22vw,310px) }
 .work.run { background: #fff2dd; color: #512a15 }
 .work::before { content: ""; position: absolute; inset: 0; background: url(atlas.webp) 70% center/cover no-repeat; z-index: -1; transition: transform .5s }
 .work.run::before { background-image: url(run.webp); background-position: 68% center }
@@ -344,6 +344,8 @@ dialog.zoom { width: fit-content; margin: auto; border-radius: 6px }
   .hero-body { padding-bottom: 28px }
   .art { width: 112vw }
   [data-style=midnight] .intro { max-width: 52% }
+  [data-style=midnight] .summary { font-size: clamp(16px,1.94vw,18px) }
+  [data-style=midnight] .art { width: 60% }
   [data-style=ink] .art { right: -8vw; width: 80%; top: 56% }
   [data-style=ink] .hero-body { min-height: 380px }
   .summary { font-size: 18px }
@@ -373,6 +375,7 @@ dialog.zoom { width: fit-content; margin: auto; border-radius: 6px }
   [data-style=midnight] .hero-body, [data-style=ink] .hero-body { display: block; padding: 38px 0 0; min-height: 0; text-align: center }
   :is([data-style=ink],[data-style=midnight]) .art { position: relative; width: 109vw; max-width: 650px; inset: auto; margin: 18px 0 6px 50%; transform: translateX(-50%) }
   [data-style=midnight] .intro { max-width: none }
+  [data-style=midnight] .art { width: 109vw }
   [data-style=midnight] .intro h1 { font-size: clamp(60px,12vw,78px) }
   :is([data-style=ink],[data-style=midnight]) .summary { margin: 12px auto 0; font-size: 16px }
   :is([data-style=ink],[data-style=midnight]) .hero .actions { justify-content: center; margin-top: 23px }
@@ -474,7 +477,7 @@ dialog.zoom { width: fit-content; margin: auto; border-radius: 6px }
 .messages pre { white-space: pre-wrap; margin: 16px 0 0; font: 13px/1.7 var(--mono); overflow-wrap: anywhere; color: var(--muted) }
 @media (max-width: 780px) {
   .pair { grid-template-columns: minmax(0,1fr) }
-  .work { min-width: 0; width: 100%; aspect-ratio: auto; height: clamp(168px,42vw,255px) }
+  .work { min-width: 0; min-height: 0; width: 100%; height: clamp(150px,44vw,255px) }
   .work::before { background-position: 64% center }
   .work.run::before { background-position: 66% center }
   .messages { grid-template-columns: minmax(0,1fr); gap: 12px }
